@@ -5,6 +5,7 @@ from dishka import Provider, Scope, provide
 from cobalt.app.actions.delete_user import DeleteUserAction
 from cobalt.app.actions.login import LoginUserAction
 from cobalt.app.actions.register_user import RegisterUserAction
+from cobalt.app.actions.run_workflow import RunWorkflowAction
 from cobalt.app.actions.update_user import UpdateUserAction
 from cobalt.app.contracts.hasher import Hasher
 from cobalt.app.contracts.user_manager import UserManager
@@ -51,3 +52,4 @@ class AppServiceProvider(Provider):
     delete_user_action = provide(DeleteUserAction, scope=Scope.REQUEST)
     register_user_action = provide(RegisterUserAction, scope=Scope.REQUEST)
     login_user_action = provide(LoginUserAction, scope=Scope.REQUEST)
+    run_workflow_action = provide(RunWorkflowAction, scope=Scope.REQUEST)

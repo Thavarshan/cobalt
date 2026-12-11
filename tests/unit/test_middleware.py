@@ -5,9 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import httpx
+import pytest
 from fastapi import FastAPI
+from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from cobalt.app.exceptions import TooManyRequestsError
 from cobalt.app.http.middleware.cors import CorsMiddleware
 from cobalt.app.http.middleware.force_json import (
     ForceJsonMiddleware,
@@ -15,8 +18,9 @@ from cobalt.app.http.middleware.force_json import (
     is_json_content_type,
 )
 from cobalt.app.http.middleware.profiling import ProfilingMiddleware
-from cobalt.app.http.middleware.throttle import ThrottleMiddleware
+from cobalt.app.http.middleware.throttle import throttle
 from cobalt.app.support.path import matches_path
+from cobalt.app.support.ratelimit import RateLimiter
 from cobalt.config import Config
 
 if TYPE_CHECKING:
@@ -304,66 +308,48 @@ async def test_force_json_allows_bodyless_post() -> None:
     assert response.status_code == 200
 
 
-async def test_throttle_limits_configured_paths() -> None:
-    """Reject clients that exceed the limit on configured paths."""
-    app = build_app(
-        ThrottleMiddleware,
-        config={
-            "http": {
-                "throttle": {
-                    "max_attempts": 2,
-                    "window_seconds": 60,
-                    "paths": ["/echo"],
-                },
-            },
-        },
-    )
+def test_rate_limiter_blocks_after_the_limit() -> None:
+    """Allow hits up to the limit and reject the next one."""
+    limiter = RateLimiter()
 
-    first = await request(app, "POST", "/echo", json={})
-    second = await request(app, "POST", "/echo", json={})
-    third = await request(app, "POST", "/echo", json={})
-
-    assert first.status_code == 200
-    assert second.status_code == 200
-    assert third.status_code == 429
-    assert third.json()["code"] == "too_many_requests"
+    assert limiter.hit("key", 2, 60.0)
+    assert limiter.hit("key", 2, 60.0)
+    assert not limiter.hit("key", 2, 60.0)
 
 
-async def test_throttle_ignores_unconfigured_paths() -> None:
-    """Do not limit paths outside the throttle configuration."""
-    app = build_app(
-        ThrottleMiddleware,
-        config={
-            "http": {
-                "throttle": {
-                    "max_attempts": 1,
-                    "window_seconds": 60,
-                    "paths": ["/echo"],
-                },
-            },
-        },
-    )
-
-    for _ in range(3):
-        response = await request(app, "GET", "/ping")
-        assert response.status_code == 200
-
-
-async def test_throttle_expires_old_hits() -> None:
+def test_rate_limiter_expires_old_hits() -> None:
     """Forget hits that fall outside the configured window."""
-    app = build_app(
-        ThrottleMiddleware,
-        config={
+    limiter = RateLimiter()
+
+    assert limiter.hit("key", 1, 0.0)
+    assert limiter.hit("key", 1, 0.0)
+
+
+async def test_throttle_dependency_limits_requests() -> None:
+    """Raise once the configured limit is exceeded for a client."""
+    app = FastAPI()
+    app.state.config = Config(
+        {
             "http": {
-                "throttle": {
-                    "max_attempts": 1,
-                    "window_seconds": 0,
-                    "paths": ["/echo"],
-                },
+                "throttle": {"max_attempts": 2, "window_seconds": 60},
             },
         },
     )
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/v1/login",
+            "headers": [],
+            "client": ("1.2.3.4", 1234),
+            "app": app,
+        },
+    )
 
-    for _ in range(3):
-        response = await request(app, "POST", "/echo", json={})
-        assert response.status_code == 200
+    await throttle(request)
+    await throttle(request)
+
+    with pytest.raises(TooManyRequestsError):
+        await throttle(request)
+
+    assert isinstance(app.state.rate_limiter, RateLimiter)

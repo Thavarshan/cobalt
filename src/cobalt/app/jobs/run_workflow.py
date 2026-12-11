@@ -1,0 +1,32 @@
+"""Run workflow job."""
+
+import structlog
+
+from cobalt.app.jobs.job import Job
+from cobalt.app.services.workflow import WorkflowService
+
+logger = structlog.get_logger(__name__)
+
+
+class RunWorkflowJob(Job):
+    """Run an AI workflow for a prompt in the background."""
+
+    queue = "ai"
+    tries = 2
+    backoff = (10.0, 60.0)
+    timeout = 120.0
+
+    prompt: str
+    model: str | None = None
+
+    async def handle(  # type: ignore[override]
+        self,
+        workflows: WorkflowService,
+    ) -> None:
+        """Run the workflow and log the response size."""
+        response = await workflows.run(prompt=self.prompt, model=self.model)
+        logger.info(
+            "workflow_completed",
+            model=self.model,
+            response_chars=len(response),
+        )

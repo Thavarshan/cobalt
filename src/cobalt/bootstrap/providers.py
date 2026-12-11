@@ -6,6 +6,7 @@ The provider list loaded by the container factory.
 from dishka import Provider
 
 from cobalt.app.providers import (
+    AiServiceProvider,
     AppServiceProvider,
     AuthServiceProvider,
     BroadcastingServiceProvider,
@@ -26,5 +27,6 @@ PROVIDERS: list[type[Provider]] = [
     NotificationServiceProvider,
     BroadcastingServiceProvider,
     AuthServiceProvider,
+    AiServiceProvider,
     EventServiceProvider,
 ]

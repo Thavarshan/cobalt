@@ -1,20 +1,17 @@
 """Authentication guards for HTTP requests.
 
-The middleware and the request-scoped ``User`` provider share this module so a
-token is decoded exactly once per request and every caller gets the same user.
+The ``authenticate`` route dependency and the request-scoped ``User``
+provider share this module so a token is decoded exactly once per request
+and every caller gets the same user.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from fastapi import Request  # noqa: TC002 - FastAPI reads it
 
+from cobalt.app.contracts.authenticator import Authenticator
 from cobalt.app.exceptions import AuthenticationError
 from cobalt.app.models.user import User
-
-if TYPE_CHECKING:
-    from fastapi import Request
-
-    from cobalt.app.contracts.authenticator import Authenticator
 
 
 def token_from_request(request: Request) -> str:
@@ -38,3 +35,11 @@ async def resolve_user(
     user = await auth.user_from_token(token_from_request(request))
     request.state.user = user
     return user
+
+
+async def authenticate(request: Request) -> None:
+    """Require a valid bearer token for the current route."""
+    auth: Authenticator = await request.state.dishka_container.get(
+        Authenticator,
+    )
+    await resolve_user(request, auth)

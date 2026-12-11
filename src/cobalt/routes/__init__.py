@@ -1,7 +1,9 @@
 """Route registration.
 
 Contains the ``Route`` facade used by the route files, plus the ``/v1``
-router that mounts the versioned route definitions.
+router that mounts the versioned route definitions. Per-route middleware is
+attached with the Laravel-style ``.middleware(...)`` chain, for example
+``routes.get("/me", (AuthController, "me")).middleware(authenticate)``.
 """
 
 from __future__ import annotations
@@ -9,9 +11,60 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter
+from fastapi.params import Depends
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from fastapi.routing import APIRoute
+
     ControllerAction = tuple[type[Any], str]
+
+
+class RouteRegistration:
+    """A registered route that accepts per-route middleware."""
+
+    def __init__(
+        self,
+        router: APIRouter,
+        path: str,
+        endpoint: Callable[..., Any],
+        method: str,
+        options: dict[str, Any],
+    ) -> None:
+        """Store the route definition and register it on ``router``."""
+        self._router = router
+        self._path = path
+        self._endpoint = endpoint
+        self._method = method
+        self._options = options
+        self._dependencies: list[Any] = list(options.pop("dependencies", ()))
+        self._route: APIRoute | None = None
+        self._register()
+
+    def middleware(self, *middleware: Any) -> RouteRegistration:
+        """Attach per-route middleware dependencies to this route."""
+        self._dependencies.extend(middleware)
+        self._register()
+        return self
+
+    def _register(self) -> None:
+        """(Re)register the route with the current dependencies."""
+        if self._route is not None:
+            self._router.routes.remove(self._route)
+        self._router.add_api_route(
+            self._path,
+            self._endpoint,
+            methods=[self._method],
+            dependencies=[
+                dependency
+                if isinstance(dependency, Depends)
+                else Depends(dependency)
+                for dependency in self._dependencies
+            ],
+            **self._options,
+        )
+        self._route = self._router.routes[-1]  # type: ignore[assignment]
 
 
 class Route:
@@ -26,45 +79,45 @@ class Route:
         path: str,
         action: ControllerAction,
         **options: Any,
-    ) -> None:
+    ) -> RouteRegistration:
         """Register a ``GET`` route for a controller action."""
-        self._add("GET", path, action, **options)
+        return self._add("GET", path, action, **options)
 
     def post(
         self,
         path: str,
         action: ControllerAction,
         **options: Any,
-    ) -> None:
+    ) -> RouteRegistration:
         """Register a ``POST`` route for a controller action."""
-        self._add("POST", path, action, **options)
+        return self._add("POST", path, action, **options)
 
     def put(
         self,
         path: str,
         action: ControllerAction,
         **options: Any,
-    ) -> None:
+    ) -> RouteRegistration:
         """Register a ``PUT`` route for a controller action."""
-        self._add("PUT", path, action, **options)
+        return self._add("PUT", path, action, **options)
 
     def patch(
         self,
         path: str,
         action: ControllerAction,
         **options: Any,
-    ) -> None:
+    ) -> RouteRegistration:
         """Register a ``PATCH`` route for a controller action."""
-        self._add("PATCH", path, action, **options)
+        return self._add("PATCH", path, action, **options)
 
     def delete(
         self,
         path: str,
         action: ControllerAction,
         **options: Any,
-    ) -> None:
+    ) -> RouteRegistration:
         """Register a ``DELETE`` route for a controller action."""
-        self._add("DELETE", path, action, **options)
+        return self._add("DELETE", path, action, **options)
 
     def _add(
         self,
@@ -72,14 +125,15 @@ class Route:
         path: str,
         action: ControllerAction,
         **options: Any,
-    ) -> None:
-        """Bind ``action`` to ``path`` and add it to the router."""
+    ) -> RouteRegistration:
+        """Bind ``action`` to ``path`` and register it on the router."""
         controller, action_name = action
-        self._router.add_api_route(
+        return RouteRegistration(
+            self._router,
             path,
             getattr(controller(), action_name),
-            methods=[method],
-            **options,
+            method,
+            options,
         )
 
 
@@ -92,4 +146,4 @@ def api_router() -> APIRouter:
     return router
 
 
-__all__ = ["Route", "api_router"]
+__all__ = ["Route", "RouteRegistration", "api_router"]

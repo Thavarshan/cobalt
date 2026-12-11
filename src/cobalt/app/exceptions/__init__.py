@@ -10,6 +10,7 @@ from cobalt.app.exceptions.invalid_credentials_error import (
     InvalidCredentialsError,
 )
 from cobalt.app.exceptions.invalid_job_error import InvalidJobError
+from cobalt.app.exceptions.invalid_model_error import InvalidModelError
 from cobalt.app.exceptions.invalid_token_error import InvalidTokenError
 from cobalt.app.exceptions.too_many_requests_error import (
     TooManyRequestsError,
@@ -23,6 +24,7 @@ __all__ = [
     "ForbiddenError",
     "InvalidCredentialsError",
     "InvalidJobError",
+    "InvalidModelError",
     "InvalidTokenError",
     "TooManyRequestsError",
     "UserNotFoundError",

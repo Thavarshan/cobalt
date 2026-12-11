@@ -5,13 +5,17 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from starlette.requests import Request
 
-from cobalt.app.auth.guards import resolve_user, token_from_request
+from cobalt.app.auth.guards import (
+    authenticate,
+    resolve_user,
+    token_from_request,
+)
+from cobalt.app.contracts.authenticator import Authenticator
 from cobalt.app.exceptions import AuthenticationError
 from cobalt.app.models.user import User
 from cobalt.app.providers.auth import AuthServiceProvider
 
 if TYPE_CHECKING:
-    from cobalt.app.contracts.authenticator import Authenticator
     from cobalt.app.services.auth import AuthService
 
 
@@ -27,6 +31,18 @@ class FakeAuth:
         """Record the token and return the fixed user."""
         self.requested.append(token)
         return self.user
+
+
+class FakeContainer:
+    """Container stub that returns a single service."""
+
+    def __init__(self, auth: FakeAuth) -> None:
+        """Store the service to return."""
+        self.auth = auth
+
+    async def get(self, dependency: type[Authenticator]) -> FakeAuth:
+        """Return the stored service."""
+        return self.auth
 
 
 def build_user() -> User:
@@ -140,3 +156,26 @@ async def test_current_user_provider_resolves_token() -> None:
     assert resolved is user
     assert auth.requested == ["abc"]
     assert request.state.user is user
+
+
+async def test_authenticate_dependency_resolves_the_user() -> None:
+    """Resolve and cache the user for a valid bearer token."""
+    user = build_user()
+    auth = FakeAuth(user)
+    request = build_request("abc")
+    request.state.dishka_container = FakeContainer(auth)
+
+    await authenticate(request)
+
+    assert request.state.user is user
+    assert auth.requested == ["abc"]
+
+
+async def test_authenticate_dependency_requires_a_token() -> None:
+    """Reject a request without a bearer token."""
+    auth = FakeAuth(build_user())
+    request = build_request()
+    request.state.dishka_container = FakeContainer(auth)
+
+    with pytest.raises(AuthenticationError):
+        await authenticate(request)

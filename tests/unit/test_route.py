@@ -73,3 +73,25 @@ def test_passes_through_route_dependencies() -> None:
     )
 
     assert registered_route(router).dependencies == [dependency]
+
+
+def test_middleware_attaches_route_dependencies() -> None:
+    """Attach per-route middleware with the Laravel-style chain."""
+    router = APIRouter()
+    routes = Route(router)
+
+    def first_guard() -> None:
+        return None
+
+    def second_guard() -> None:
+        return None
+
+    registration = routes.get("/a", (DummyController, "index"))
+    result = registration.middleware(first_guard, second_guard)
+
+    assert result is registration
+    route = registered_route(router)
+    assert [item.dependency for item in route.dependencies] == [
+        first_guard,
+        second_guard,
+    ]

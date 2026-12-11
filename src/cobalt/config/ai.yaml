@@ -1,0 +1,5 @@
+checkpoint: "${AI_CHECKPOINT:-memory}"
+openai:
+  api_key: "${OPENAI_API_KEY:-}"
+  base_url: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
+  temperature: "${AI_TEMPERATURE:-0}"

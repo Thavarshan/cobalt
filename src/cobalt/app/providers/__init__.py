@@ -1,5 +1,6 @@
 """Service providers."""
 
+from cobalt.app.providers.ai import AiServiceProvider
 from cobalt.app.providers.app import AppServiceProvider
 from cobalt.app.providers.auth import AuthServiceProvider
 from cobalt.app.providers.broadcasting import BroadcastingServiceProvider
@@ -11,6 +12,7 @@ from cobalt.app.providers.notifications import NotificationServiceProvider
 from cobalt.app.providers.queue import QueueServiceProvider
 
 __all__ = [
+    "AiServiceProvider",
     "AppServiceProvider",
     "AuthServiceProvider",
     "BroadcastingServiceProvider",

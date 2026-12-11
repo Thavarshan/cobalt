@@ -1,0 +1,63 @@
+"""AI service provider."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator  # noqa: TC003 - Dishka reads it
+from typing import Any
+
+from dishka import Provider, Scope, provide
+from langgraph.checkpoint.base import (  # noqa: TC002 - Dishka reads it
+    BaseCheckpointSaver,
+)
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
+from cobalt.app.ai.factory import LangChainChatModelFactory
+from cobalt.app.contracts.chat_model import (  # noqa: TC001 - Dishka reads it
+    ChatModelFactory,
+)
+from cobalt.app.services.model_catalog import (  # noqa: TC001 - Dishka reads it
+    ModelCatalog,
+)
+from cobalt.app.services.workflow import WorkflowService
+from cobalt.config import Config  # noqa: TC001 - Dishka reads it
+from cobalt.database import build_database_url
+
+
+def postgres_checkpoint_url(config: Config) -> str:
+    """Build a libpq connection string for the Postgres checkpointer."""
+    name = str(config.get("database.default", "postgres"))
+    connection = config.get(f"database.connections.{name}")
+    url = build_database_url(connection)
+    scheme, separator, rest = url.partition("://")
+    return f"{scheme.split('+')[0]}{separator}{rest}"
+
+
+class AiServiceProvider(Provider):
+    """Bind chat models, checkpointing and workflow execution."""
+
+    @provide(scope=Scope.APP)
+    def chat_model_factory(
+        self,
+        config: Config,
+        catalog: ModelCatalog,
+    ) -> ChatModelFactory:
+        """Expose the LangChain factory through its contract."""
+        return LangChainChatModelFactory(config, catalog)
+
+    @provide(scope=Scope.APP)
+    async def checkpointer(
+        self,
+        config: Config,
+    ) -> AsyncIterator[BaseCheckpointSaver[Any]]:
+        """Provide the configured graph checkpointer."""
+        if str(config.get("ai.checkpoint", "memory")).lower() == "postgres":
+            async with AsyncPostgresSaver.from_conn_string(
+                postgres_checkpoint_url(config),
+            ) as saver:
+                await saver.setup()
+                yield saver
+        else:
+            yield MemorySaver()
+
+    workflow_service = provide(WorkflowService, scope=Scope.REQUEST)

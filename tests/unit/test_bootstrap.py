@@ -101,6 +101,7 @@ def test_providers_are_registered() -> None:
     names = {provider.__name__ for provider in PROVIDERS}
 
     assert names == {
+        "AiServiceProvider",
         "AppServiceProvider",
         "AuthServiceProvider",
         "BroadcastingServiceProvider",

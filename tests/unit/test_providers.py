@@ -5,11 +5,13 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from cobalt.app.ai import LangChainChatModelFactory
 from cobalt.app.auth.jwt import JwtService
 from cobalt.app.broadcasting import LogBroadcaster
 from cobalt.app.contracts import (
     Authenticator,
     Broadcaster,
+    ChatModelFactory,
     EventDispatcher,
     Hasher,
     JobDispatcher,
@@ -50,6 +52,7 @@ from cobalt.app.queue.worker import QueueWorker
 from cobalt.app.repositories.user import SqlUserRepository
 from cobalt.app.services.auth import AuthService
 from cobalt.app.services.user import UserService
+from cobalt.app.services.workflow import WorkflowService
 from cobalt.app.support.hashing import BcryptHasher
 from cobalt.bootstrap import create_container
 from cobalt.config import Config, load_config
@@ -284,6 +287,14 @@ async def test_container_resolves_contracts() -> None:
             assert isinstance(
                 await request_container.get(Broadcaster),
                 LogBroadcaster,
+            )
+            assert isinstance(
+                await request_container.get(ChatModelFactory),
+                LangChainChatModelFactory,
+            )
+            assert isinstance(
+                await request_container.get(WorkflowService),
+                WorkflowService,
             )
     finally:
         await container.close()

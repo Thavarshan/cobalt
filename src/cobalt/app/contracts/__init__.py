@@ -2,6 +2,7 @@
 
 from cobalt.app.contracts.authenticator import Authenticator
 from cobalt.app.contracts.broadcaster import Broadcaster
+from cobalt.app.contracts.chat_model import ChatModel, ChatModelFactory
 from cobalt.app.contracts.event_dispatcher import EventDispatcher
 from cobalt.app.contracts.hasher import Hasher
 from cobalt.app.contracts.job_dispatcher import JobDispatcher
@@ -15,6 +16,8 @@ from cobalt.app.contracts.user_repository import UserRepository
 __all__ = [
     "Authenticator",
     "Broadcaster",
+    "ChatModel",
+    "ChatModelFactory",
     "EventDispatcher",
     "EventListener",
     "Hasher",

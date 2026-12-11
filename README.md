@@ -116,10 +116,12 @@ configured from `src/cobalt/config/http.yaml`:
 - `ProfilingMiddleware` — adds a `Server-Timing` header and logs slow requests.
 - `RequestLogMiddleware` — structured request logging.
 - `ForceJsonMiddleware` — rejects browser/HTML requests with `406` and non-JSON bodies with `415`.
-- `ThrottleMiddleware` — limits repeated requests to the configured auth paths per client, returning `429` when exceeded.
-- `AuthenticateMiddleware` — enforces bearer authentication on configured protected prefixes, with public paths exempted. This is the single entry point for request authentication; token decoding is cached on the request so route dependencies reuse the same user.
 
-Authentication is applied centrally from `src/cobalt/config/http.yaml`: paths under `/v1` are protected except the configured public paths (`/v1/register`, `/v1/login`, and the documentation/health routes). Route definitions therefore stay focused on paths and controller actions, while the middleware owns the security boundary.
+Authentication and throttling are per-route middleware, declared Laravel-style
+in `src/cobalt/routes/api/v1/__init__.py` with `.middleware(...)`:
+`authenticate` requires a valid bearer token (decoded once and cached on the
+request so controllers reuse the same user), and `throttle` limits repeated
+requests per client (`429` when exceeded, limits in `config/http.yaml`).
 
 ## Error handling
 
@@ -246,6 +248,29 @@ scores = await parallel_map(score_document, documents, max_workers=4)
 ```
 
 Both helpers hide their executor management and preserve input order.
+
+## AI workflows
+
+AI workflows run on LangGraph and LangChain. Queue a run with
+`POST /v1/workflows/runs` (requires a token, throttled like the auth
+endpoints); it returns `202` with the job identifier and executes in the
+`ai` queue:
+
+```bash
+curl -X POST http://127.0.0.1:8000/v1/workflows/runs \
+  -H "Authorization: Bearer <token>" \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt": "Summarize Cobalt", "model": "gpt-4o-mini"}'
+make queue-work ARGS="--queue ai"
+```
+
+`model` is optional and defaults to `models.default` in
+`src/cobalt/config/models.yaml`; unknown identifiers are rejected with
+`422`. Provider settings live in `src/cobalt/config/ai.yaml`:
+`OPENAI_API_KEY`, `OPENAI_BASE_URL` and `AI_TEMPERATURE` come from the
+environment. Graph checkpointing defaults to in-memory
+(`AI_CHECKPOINT=memory`); set `AI_CHECKPOINT=postgres` in production to
+persist LangGraph checkpoints in the application database.
 
 ## Helpers
 
@@ -413,6 +438,7 @@ The layout follows a layered application structure:
 | `src/cobalt/app/mail/`                 | Mail messages and transports                             |
 | `src/cobalt/app/notifications/`        | User notifications                                       |
 | `src/cobalt/app/broadcasting/`         | Realtime broadcast transports                            |
+| `src/cobalt/app/ai/`                   | LangChain chat models and LangGraph workflows            |
 | `src/cobalt/app/support/`              | Keys, hashing, paths, attempt and concurrency helpers    |
 | `src/cobalt/app/models/`               | ORM models                                               |
 | `src/cobalt/database/`                 | Migrations, factories, seeders                           |
