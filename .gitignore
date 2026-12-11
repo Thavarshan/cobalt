@@ -26,6 +26,7 @@ env/
 htmlcov/
 coverage.xml
 test-results/
+.benchmarks/
 
 # Type checking
 .pyright/

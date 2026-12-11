@@ -6,15 +6,31 @@ Named commands that the console entry point can dispatch.
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from cobalt.config import load_config
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     from alembic.config import Config as AlembicConfig
+    from dishka import AsyncContainer
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
+
+
+@asynccontextmanager
+async def _container() -> AsyncIterator[AsyncContainer]:
+    """Open the application container for a console command."""
+    from cobalt.bootstrap import create_container
+
+    container = create_container()
+    try:
+        yield container
+    finally:
+        await container.close()
 
 
 def about() -> None:
@@ -47,16 +63,11 @@ def seed() -> None:
 
 async def _seed() -> None:
     """Run the database seeder inside a request scope."""
-    from cobalt.bootstrap import create_container
     from cobalt.database.seeders.database_seeder import DatabaseSeeder
 
-    container = create_container()
-    try:
-        async with container() as request:
-            seeder = await request.get(DatabaseSeeder)
-            await seeder.run()
-    finally:
-        await container.close()
+    async with _container() as container, container() as request:
+        seeder = await request.get(DatabaseSeeder)
+        await seeder.run()
 
 
 def _alembic_config() -> AlembicConfig:
@@ -90,18 +101,14 @@ async def _queue_work(
 ) -> None:
     """Resolve the worker from the container and process jobs."""
     from cobalt.app.queue.worker import QueueWorker
-    from cobalt.bootstrap import create_container
 
-    container = create_container()
-    try:
+    async with _container() as container:
         worker = await container.get(QueueWorker)
         await worker.work(
             queue=queue,
             concurrency=concurrency,
             once=once,
         )
-    finally:
-        await container.close()
 
 
 def queue_status() -> None:
@@ -112,14 +119,10 @@ def queue_status() -> None:
 async def _queue_status() -> None:
     """Read the queue size from the container."""
     from cobalt.app.queue.database_queue import DatabaseQueue
-    from cobalt.bootstrap import create_container
 
-    container = create_container()
-    try:
+    async with _container() as container:
         queue = await container.get(DatabaseQueue)
         print(f"Pending jobs: {await queue.size()}")
-    finally:
-        await container.close()
 
 
 def queue_clear() -> None:
@@ -130,15 +133,11 @@ def queue_clear() -> None:
 async def _queue_clear() -> None:
     """Clear the queue from the container."""
     from cobalt.app.queue.database_queue import DatabaseQueue
-    from cobalt.bootstrap import create_container
 
-    container = create_container()
-    try:
+    async with _container() as container:
         queue = await container.get(DatabaseQueue)
         removed = await queue.clear()
         print(f"Removed {removed} job(s).")
-    finally:
-        await container.close()
 
 
 COMMANDS = {

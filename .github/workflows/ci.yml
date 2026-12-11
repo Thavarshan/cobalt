@@ -29,14 +29,5 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --all-groups
 
-      - name: Ruff lint
-        run: uv run --no-sync ruff check .
-
-      - name: Ruff format
-        run: uv run --no-sync ruff format --check .
-
-      - name: Pyright
-        run: uv run --no-sync pyright
-
-      - name: Pytest
-        run: uv run --no-sync pytest
+      - name: Check
+        run: make check

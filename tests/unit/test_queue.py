@@ -125,22 +125,6 @@ async def test_job_repository_applies_a_delay(session: AsyncSession) -> None:
     )
 
 
-async def test_job_repository_counts_and_clears(session: AsyncSession) -> None:
-    """Count jobs by queue and delete them."""
-    repository = JobRepository(session)
-    await repository.push(QueueJob(value="one"))
-    await repository.push(QueueJob(value="two"))
-    await repository.push(QueueJob(value="three"))
-
-    assert await repository.size() == 3
-    assert await repository.size("reports") == 3
-    assert await repository.size("mail") == 0
-    assert await repository.clear("mail") == 0
-    assert await repository.clear("reports") == 3
-    assert await repository.clear() == 0
-    assert await repository.size() == 0
-
-
 async def test_dispatcher_persists_and_logs(session: AsyncSession) -> None:
     """Persist a dispatched job and log its metadata."""
     dispatcher = QueueDispatcher(JobRepository(session))

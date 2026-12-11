@@ -85,7 +85,7 @@ class DatabaseQueue:
 
     async def discard(self, job_id: UUID) -> None:
         """Remove a job that exhausted its attempts."""
-        await self._delete(job_id)
+        await self.complete(job_id)
 
     async def release(self, job_id: UUID, *, delay: float) -> None:
         """Return a failed job to the queue after ``delay`` seconds."""

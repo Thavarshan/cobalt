@@ -68,4 +68,7 @@ queue-clear: ## Remove every waiting job.
 	uv run cobalt queue:clear
 
 clean: ## Remove caches and build artifacts.
-	rm -rf .pytest_cache .ruff_cache .coverage htmlcov dist build coverage.xml
+	rm -rf .pytest_cache .ruff_cache .mypy_cache .benchmarks .coverage \
+		coverage.xml htmlcov site .cache .tmp dist build *.egg-info
+	find . -path ./.venv -prune -o -path ./.git -prune -o \
+		-type d -name '__pycache__' -prune -exec rm -rf {} +
