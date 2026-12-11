@@ -1,4 +1,7 @@
-"""Resolve service dependencies for job handlers."""
+"""Resolve service dependencies for job handlers.
+
+This module implements the resolve service dependencies for job handlers.
+"""
 
 from __future__ import annotations
 
@@ -14,14 +17,29 @@ if TYPE_CHECKING:
 
 
 class JobResolver:
-    """Resolve the services declared by a job's ``handle`` signature."""
+    """Resolve the services declared by a job's ``handle`` signature.
+
+    Attributes:
+        _container: Dishka container.
+    """
 
     def __init__(self, container: AsyncContainer) -> None:
-        """Store the request-scoped container."""
+        """Store the request-scoped container.
+
+        Args:
+            container: Dishka container.
+        """
         self._container = container
 
     async def dependencies(self, job: Job) -> dict[str, Any]:
-        """Return the services required by ``job``."""
+        """Return the services required by ``job``.
+
+        Args:
+            job: Job class or instance to resolve.
+
+        Returns:
+            The services required by ``job``.
+        """
         handler = type(job).handle
         signature = inspect.signature(handler)
         hints = get_type_hints(handler)
@@ -34,7 +52,8 @@ class JobResolver:
                 continue
             dependency = hints.get(name)
             if dependency is None:
-                raise InvalidJobError(f"{type(job).path()}:{name}")
+                message = f"{type(job).path()}:{name}"
+                raise InvalidJobError(message)
             dependencies[name] = await self._container.get(dependency)
 
         return dependencies

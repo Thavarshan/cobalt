@@ -32,6 +32,7 @@ dependencies = [
   "python-dotenv>=1.0,<2.0",
   "bcrypt>=5.1.0",
   "dishka>=1.10.1",
+  "starlette>=1.0,<2.0",
   "faker>=30,<40",
   "pyjwt>=2.9,<3.0",
   # HTTP application server
@@ -51,13 +52,24 @@ cobalt = "cobalt.__main__:main"
 
 [dependency-groups]
 dev = [
+  "bandit>=1.9.4",
+  "deptry>=0.25.1",
+  "detect-secrets>=1.5.0",
+  "import-linter>=2.17",
+  "interrogate>=1.7.0",
   "mypy>=1.14,<2.0",
+  "pip-audit>=2.10.1",
+  "pip-licenses>=6.0.1",
   "pre-commit>=4.0,<5.0",
+  "pylint>=4.0.9,<5",
+  "pyright>=1.1.400,<2",
   "pytest>=8.0,<10.0",
   "pytest-asyncio>=0.25,<2.0",
   "pytest-cov>=6.0,<8.0",
   "ruff>=0.11,<1.0",
   "types-pyyaml>=6.0,<7.0",
+  "vulture>=2.16",
+  "xenon>=0.9.3",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -110,24 +122,77 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = [
-  "E",
-  "F",
-  "I",
+  "A",
+  "ARG",
+  "ASYNC",
   "B",
-  "UP",
-  "D",
-  "N",
-  "SIM",
-  "TCH",
-  "RUF",
-  "PERF",
-  "S",
   "C4",
+  "C90",
+  "D",
+  "DTZ",
+  "E",
+  "EM",
+  "ERA",
+  "F",
+  "FBT",
+  "G",
+  "I",
+  "LOG",
+  "N",
+  "PERF",
+  "PIE",
+  "PL",
+  "PT",
+  "PTH",
+  "RET",
+  "RSE",
+  "RUF",
+  "S",
+  "SIM",
+  "SLF",
+  "TCH",
+  "TID",
+  "TRY",
+  "UP",
+  "W",
 ]
 extend-select = ["E501"]
+ignore = [
+  "D200", # Multiline docstrings are required even when concise.
+  "D418", # Overload declarations do not require docstrings.
+  "FBT001",
+  "FBT002", # Existing public APIs take positional booleans; call sites use keywords (FBT003).
+  "PLR2004", # HTTP status codes and domain thresholds are meaningful literals.
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 6
+max-branches = 12
+max-returns = 8
+max-statements = 50
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = ["S101", "S105", "S106", "D"]
+# Test doubles must match production signatures (ARG), assert on
+# private state (SLF001), and use literal messages and status codes.
+"tests/**/*.py" = [
+  "S101",
+  "S105",
+  "S106",
+  "D",
+  "ARG",
+  "EM",
+  "PLW0108",
+  "SLF001",
+]
+# Route modules lazy-import inside functions to avoid import cycles
+# and keep CLI startup free of application wiring.
+"src/cobalt/routes/**/*.py" = ["PLC0415"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -148,6 +213,121 @@ strict = true
 warn_unreachable = true
 plugins = ["pydantic.mypy"]
 exclude = [".venv", "build", "dist"]
+
+# ---------------------------------------------------------------------------
+# Pyright
+# ---------------------------------------------------------------------------
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+include = ["src"]
+exclude = ["**/__pycache__"]
+venvPath = "."
+venv = ".venv"
+reportMissingTypeStubs = false
+
+# ---------------------------------------------------------------------------
+# Documentation coverage (Interrogate)
+# ---------------------------------------------------------------------------
+
+[tool.interrogate]
+fail-under = 100
+exclude = [".venv", ".git"]
+
+# ---------------------------------------------------------------------------
+# Security (Bandit)
+# ---------------------------------------------------------------------------
+
+[tool.bandit]
+exclude_dirs = [".venv", ".git", "tests"]
+
+# ---------------------------------------------------------------------------
+# Dependency hygiene (Deptry)
+# ---------------------------------------------------------------------------
+
+[tool.deptry]
+known_first_party = ["cobalt"]
+package_module_name_map = { "pyyaml" = "yaml", "python-dotenv" = "dotenv", "pyjwt" = "jwt", "langchain-core" = "langchain_core" }
+# psycopg is loaded by SQLAlchemy through the driver URL, never imported.
+# langchain-core is imported only under TYPE_CHECKING in production code.
+per_rule_ignores = { "DEP002" = ["psycopg", "langchain-core"] }
+
+# ---------------------------------------------------------------------------
+# Architecture (Import Linter)
+# ---------------------------------------------------------------------------
+
+[tool.importlinter]
+root_packages = ["cobalt"]
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "Configuration remains independent"
+type = "forbidden"
+source_modules = ["cobalt.config"]
+forbidden_modules = [
+  "cobalt.app",
+  "cobalt.bootstrap",
+  "cobalt.database",
+  "cobalt.routes",
+]
+
+[[tool.importlinter.contracts]]
+name = "Contracts do not depend on composition layers"
+type = "forbidden"
+source_modules = ["cobalt.app.contracts"]
+forbidden_modules = [
+  "cobalt.app.http",
+  "cobalt.app.providers",
+  "cobalt.bootstrap",
+  "cobalt.routes",
+]
+
+[[tool.importlinter.contracts]]
+name = "Models do not depend on application layers"
+type = "forbidden"
+source_modules = ["cobalt.app.models"]
+forbidden_modules = [
+  "cobalt.app.actions",
+  "cobalt.app.http",
+  "cobalt.app.providers",
+  "cobalt.app.services",
+  "cobalt.bootstrap",
+  "cobalt.routes",
+]
+
+[[tool.importlinter.contracts]]
+name = "HTTP layer does not depend on persistence or composition"
+type = "forbidden"
+source_modules = ["cobalt.app.http"]
+forbidden_modules = [
+  "cobalt.app.providers",
+  "cobalt.app.repositories",
+  "cobalt.bootstrap",
+]
+
+[[tool.importlinter.contracts]]
+name = "Application packages have no dependency cycles"
+type = "acyclic_siblings"
+ancestors = ["cobalt.app"]
+# TYPE_CHECKING-only edges add no runtime coupling; the
+# services <-> ai pair is a pre-existing structural cycle
+# documented as technical debt.
+ignore_imports = [
+  "cobalt.app.contracts.authenticator -> cobalt.app.auth.result",
+  "cobalt.app.contracts.authenticator -> cobalt.app.models.user",
+  "cobalt.app.contracts.broadcaster -> cobalt.app.events.event",
+  "cobalt.app.contracts.event_dispatcher -> cobalt.app.events.event",
+  "cobalt.app.contracts.job_dispatcher -> cobalt.app.jobs.job",
+  "cobalt.app.contracts.listener -> cobalt.app.events.event",
+  "cobalt.app.contracts.mailer -> cobalt.app.mail.message",
+  "cobalt.app.contracts.notifier -> cobalt.app.notifications.notification",
+  "cobalt.app.contracts.user_manager -> cobalt.app.models.user",
+  "cobalt.app.contracts.user_repository -> cobalt.app.models.user",
+  "cobalt.app.contracts.workflow_run_repository -> cobalt.app.models.workflow_run",
+  "cobalt.app.services.workflow -> cobalt.app.ai.graph",
+  "cobalt.app.ai.factory -> cobalt.app.services.model_catalog",
+]
 
 # ---------------------------------------------------------------------------
 # Build

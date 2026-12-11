@@ -1,4 +1,7 @@
-"""User repository contract."""
+"""User repository contract.
+
+This module implements the user repository contract.
+"""
 
 from __future__ import annotations
 
@@ -12,28 +15,86 @@ if TYPE_CHECKING:
 
 @runtime_checkable
 class UserRepository(Protocol):
-    """Persistence operations required by the user domain."""
+    """Persistence operations required by the user domain.
+
+    Implementations of this protocol provide these operations.
+    """
 
     async def find(self, identifier: int) -> User | None:
-        """Return the user with ``identifier`` or ``None``."""
+        """Return the user with ``identifier`` or ``None``.
+
+        Args:
+            identifier: Identifier to look up.
+
+        Returns:
+            The user with ``identifier`` or ``None``.
+        """
+        ...
 
     async def find_by_email(self, email: str) -> User | None:
-        """Return the user with ``email`` or ``None``."""
+        """Return the user with ``email`` or ``None``.
+
+        Args:
+            email: Email address.
+
+        Returns:
+            The user with ``email`` or ``None``.
+        """
+        ...
 
     async def all(self) -> Sequence[User]:
-        """Return every user."""
+        """Return every user.
+
+        Returns:
+            Every user.
+        """
+        ...
 
     async def first(self) -> User | None:
-        """Return the first user, if any."""
+        """Return the first user, if any.
+
+        Returns:
+            The first user, if any.
+        """
+        ...
 
     async def add(self, instance: User) -> User:
-        """Persist and return ``instance``."""
+        """Persist and return ``instance``.
+
+        Args:
+            instance: Model instance to persist.
+
+        Returns:
+            And return ``instance``.
+        """
+        ...
 
     async def save(self, instance: User) -> User:
-        """Flush changes to ``instance`` and return it."""
+        """Flush changes to ``instance`` and return it.
+
+        Args:
+            instance: Model instance to persist.
+
+        Returns:
+            Changes to ``instance`` and return it.
+        """
+        ...
 
     async def delete(self, instance: User) -> None:
-        """Delete ``instance``."""
+        """Delete ``instance``.
+
+        Args:
+            instance: Model instance to persist.
+        """
+        ...
 
     async def email_exists(self, email: str) -> bool:
-        """Report whether ``email`` is already registered."""
+        """Report whether ``email`` is already registered.
+
+        Args:
+            email: Email address.
+
+        Returns:
+            Whether the condition holds.
+        """
+        ...

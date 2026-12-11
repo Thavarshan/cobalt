@@ -29,11 +29,11 @@ class FakeConnection:
 
     async def __aexit__(self, *args: object) -> None:
         """Leave the connection context."""
-        return None
+        return
 
     async def execute(self, statement: object) -> None:
         """Accept the statement without running it."""
-        return None
+        return
 
 
 class FakeEngine:

@@ -1,4 +1,7 @@
-"""Request profiling middleware."""
+"""Request profiling middleware.
+
+This module implements the request profiling middleware.
+"""
 
 from __future__ import annotations
 
@@ -18,19 +21,30 @@ logger = structlog.get_logger(__name__)
 
 
 class ProfilingMiddleware(BaseHTTPMiddleware):
-    """Measure request duration and expose it as a timing header."""
+    """Measure request duration and expose it as a timing header.
+
+    This class measures request duration and expose it as a timing header.
+    """
 
     async def dispatch(
         self,
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        """Time the request and attach a ``Server-Timing`` header."""
+        """Time the request and attach a ``Server-Timing`` header.
+
+        Args:
+            request: Incoming HTTP request.
+            call_next: Next middleware in the chain.
+
+        Returns:
+            The request and attach a ``Server-Timing`` header.
+        """
         started = time.perf_counter()
         response = await call_next(request)
         duration_ms = (time.perf_counter() - started) * 1000
         config = request.app.state.config
-        if config.get_bool("http.profiling.enabled", True):
+        if config.get_bool("http.profiling.enabled", default=True):
             header = config.get_str("http.profiling.header", "Server-Timing")
             timing = f"app;dur={duration_ms:.2f}"
             existing = response.headers.get(header)

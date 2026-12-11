@@ -1,4 +1,7 @@
-"""SQLAlchemy workflow run repository."""
+"""SQLAlchemy workflow run repository.
+
+This module implements the sQLAlchemy workflow run repository.
+"""
 
 from uuid import UUID
 
@@ -13,10 +16,20 @@ class SqlWorkflowRunRepository(
     Repository[WorkflowRunRecord],
     WorkflowRunRepository,
 ):
-    """SQLAlchemy persistence operations for workflow runs."""
+    """SQLAlchemy persistence operations for workflow runs.
+
+    This class provides sQLAlchemy persistence operations for workflow runs.
+    """
 
     model = WorkflowRunRecord
 
     async def find(self, identifier: int | UUID) -> WorkflowRunRecord | None:
-        """Return the run with ``identifier`` or ``None``."""
+        """Return the run with ``identifier`` or ``None``.
+
+        Args:
+            identifier: Identifier to look up.
+
+        Returns:
+            The run with ``identifier`` or ``None``.
+        """
         return await self.session.get(self.model, identifier)

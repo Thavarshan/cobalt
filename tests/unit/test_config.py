@@ -1,5 +1,8 @@
 """Tests for the configuration repository."""
 
+# White-box tests exercise the config resolver internals directly.
+# pyright: reportPrivateUsage=false
+
 import os
 from pathlib import Path
 
@@ -37,7 +40,7 @@ def test_config_typed_getters() -> None:
     assert settings.get_float("values.ratio") == 1.5
     assert settings.get_float("values.missing", 0.5) == 0.5
     assert settings.get_bool("values.flag") is True
-    assert settings.get_bool("values.missing", True) is True
+    assert settings.get_bool("values.missing", default=True) is True
     assert settings.get_bool("values.number") is True
 
 

@@ -1,4 +1,7 @@
-"""Workflow runner contract."""
+"""Workflow runner contract.
+
+This module implements the workflow runner contract.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +13,10 @@ if TYPE_CHECKING:
 
 @runtime_checkable
 class WorkflowRunner(Protocol):
-    """Run AI workflows and persist their outcomes."""
+    """Run AI workflows and persist their outcomes.
+
+    Implementations of this protocol provide these operations.
+    """
 
     async def run(
         self,
@@ -19,4 +25,14 @@ class WorkflowRunner(Protocol):
         model: str | None = None,
         run_id: UUID,
     ) -> str:
-        """Run the workflow for ``prompt`` and return its response."""
+        """Run the workflow for ``prompt`` and return its response.
+
+        Args:
+            prompt: Prompt text sent to the model.
+            model: Model name.
+            run_id: Identifier of the workflow run.
+
+        Returns:
+            The workflow for ``prompt`` and return its response.
+        """
+        ...

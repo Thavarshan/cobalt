@@ -1,4 +1,7 @@
-"""Account change notification listener."""
+"""Account change notification listener.
+
+This module implements the account change notification listener.
+"""
 
 from __future__ import annotations
 
@@ -18,14 +21,26 @@ if TYPE_CHECKING:
 
 
 class NotifyAccountChange(EventListener):
-    """Send an in-app notification for account changes."""
+    """Send an in-app notification for account changes.
+
+    Attributes:
+        notifier: Account-change notifier.
+    """
 
     def __init__(self, notifier: Notifier) -> None:
-        """Store the notifier."""
+        """Store the notifier.
+
+        Args:
+            notifier: Account-change notifier.
+        """
         self.notifier = notifier
 
     async def handle(self, event: Event) -> None:
-        """Deliver a notification describing the account change."""
+        """Deliver a notification describing the account change.
+
+        Args:
+            event: Event being handled.
+        """
         if isinstance(event, UserRegistered):
             message = "Welcome to Cobalt."
         elif isinstance(event, UserUpdated):

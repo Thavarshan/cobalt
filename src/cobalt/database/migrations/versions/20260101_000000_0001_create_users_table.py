@@ -22,7 +22,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Create the ``users`` table."""
+    """Create the ``users`` table.
+
+    The ``users`` table is created.
+    """
     op.create_table(
         "users",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -46,6 +49,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the ``users`` table."""
+    """Drop the ``users`` table.
+
+    The ``users`` table is dropped.
+    """
     op.drop_index("ix_users_email", table_name="users")
     op.drop_table("users")

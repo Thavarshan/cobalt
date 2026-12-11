@@ -1,4 +1,7 @@
-"""Domain event listeners."""
+"""Domain event listeners.
+
+This module implements the domain event listeners.
+"""
 
 from cobalt.app.listeners.broadcast_user_event import BroadcastUserEvent
 from cobalt.app.listeners.log_user_event import LogUserEvent

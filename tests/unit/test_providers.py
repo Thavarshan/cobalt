@@ -1,5 +1,8 @@
 """Tests for service providers."""
 
+# White-box provider tests assert configured internal wiring.
+# pyright: reportPrivateUsage=false
+
 from typing import TYPE_CHECKING, cast
 
 import pytest

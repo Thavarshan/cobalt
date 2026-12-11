@@ -1,4 +1,7 @@
-"""Account updated email listener."""
+"""Account updated email listener.
+
+This module implements the account updated email listener.
+"""
 
 from __future__ import annotations
 
@@ -18,14 +21,26 @@ if TYPE_CHECKING:
 
 
 class SendAccountUpdatedEmail(EventListener):
-    """Queue an email when a user profile changes."""
+    """Queue an email when a user profile changes.
+
+    Attributes:
+        jobs: Jobs to dispatch.
+    """
 
     def __init__(self, jobs: JobDispatcher) -> None:
-        """Store the job dispatcher."""
+        """Store the job dispatcher.
+
+        Args:
+            jobs: Jobs to dispatch.
+        """
         self.jobs = jobs
 
     async def handle(self, event: Event) -> None:
-        """Queue the account-update message."""
+        """Queue the account-update message.
+
+        Args:
+            event: Event being handled.
+        """
         if not isinstance(event, UserUpdated):
             return
         await self.jobs.dispatch(

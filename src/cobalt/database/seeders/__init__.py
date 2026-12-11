@@ -1,4 +1,7 @@
-"""Database seeders."""
+"""Database seeders.
+
+This module implements the database seeders.
+"""
 
 from cobalt.database.seeders.database_seeder import DatabaseSeeder
 from cobalt.database.seeders.seeder import Seeder

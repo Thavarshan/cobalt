@@ -1,4 +1,7 @@
-"""Resolve queued job classes by their stored names."""
+"""Resolve queued job classes by their stored names.
+
+This module implements the resolve queued job classes by their stored names.
+"""
 
 from importlib import import_module
 from typing import Any
@@ -8,7 +11,14 @@ from cobalt.app.jobs.job import Job
 
 
 def resolve_job(path: str) -> type[Job]:
-    """Return the job class named by ``path``."""
+    """Return the job class named by ``path``.
+
+    Args:
+        path: Path to resolve.
+
+    Returns:
+        The job class named by ``path``.
+    """
     module_name, separator, qualname = path.partition(":")
     if not separator or not module_name or not qualname:
         raise InvalidJobError(path)

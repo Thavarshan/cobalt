@@ -1,4 +1,7 @@
-"""Persist queued jobs through the request session."""
+"""Persist queued jobs through the request session.
+
+This module implements the persist queued jobs through the request session.
+"""
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
@@ -9,12 +12,23 @@ from cobalt.app.repositories.repository import Repository
 
 
 class JobRepository(Repository[JobRecord]):
-    """Queue jobs as part of the current database transaction."""
+    """Queue jobs as part of the current database transaction.
+
+    The jobs as part of the current database transaction is queued.
+    """
 
     model = JobRecord
 
     async def push(self, job: Job, *, delay: float = 0.0) -> UUID:
-        """Stage ``job`` for insertion and return its identifier."""
+        """Stage ``job`` for insertion and return its identifier.
+
+        Args:
+            job: Job class or instance to resolve.
+            delay: Delay in seconds before the next attempt.
+
+        Returns:
+            ``job`` for insertion and return its identifier.
+        """
         record = JobRecord(
             queue=job.queue,
             name=type(job).path(),

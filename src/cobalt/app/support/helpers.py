@@ -1,4 +1,7 @@
-"""Small Laravel-style convenience helpers."""
+"""Small Laravel-style convenience helpers.
+
+This module implements the small Laravel-style convenience helpers.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +18,15 @@ if TYPE_CHECKING:
 
 
 def tap[T](value: T, callback: Callable[[T], object] | None = None) -> T:
-    """Pass ``value`` to ``callback`` and return it unchanged."""
+    """Pass ``value`` to ``callback`` and return it unchanged.
+
+    Args:
+        value: Value to process.
+        callback: Callback to invoke.
+
+    Returns:
+        ``value`` to ``callback`` and return it unchanged.
+    """
     if callback is not None:
         callback(value)
     return value
@@ -37,7 +48,17 @@ def retry[T](
     delay: float = 0.0,
     should_retry: Callable[[Exception], bool] | None = None,
 ) -> T:
-    """Call ``callback`` up to ``times`` times, sleeping ``delay`` seconds."""
+    """Call ``callback`` up to ``times`` times, sleeping ``delay`` seconds.
+
+    Args:
+        times: Number of attempts.
+        callback: Callback to invoke.
+        delay: Delay in seconds before the next attempt.
+        should_retry: Callable supplied by the caller.
+
+    Returns:
+        ``callback`` up to ``times`` times, sleeping ``delay`` seconds.
+    """
     _validate_times(times)
 
     attempt = 0
@@ -59,7 +80,17 @@ async def retry_async[T](
     delay: float = 0.0,
     should_retry: Callable[[Exception], bool] | None = None,
 ) -> T:
-    """Asynchronous variant of :func:`retry`."""
+    """Asynchronous variant of :func:`retry`.
+
+    Args:
+        times: Number of attempts.
+        callback: Callback to invoke.
+        delay: Delay in seconds before the next attempt.
+        should_retry: Callable supplied by the caller.
+
+    Returns:
+        Variant of :func:`retry`.
+    """
     _validate_times(times)
 
     attempt = 0
@@ -97,7 +128,16 @@ def abort(
     *,
     headers: Mapping[str, str] | None = None,
 ) -> NoReturn:
-    """Raise an HTTP exception rendered by the central error handler."""
+    """Raise an HTTP exception rendered by the central error handler.
+
+    Args:
+        status_code: HTTP status code.
+        message: Message text.
+        headers: HTTP headers mapping.
+
+    Returns:
+        An HTTP exception rendered by the central error handler.
+    """
     raise HTTPException(
         status_code=status_code,
         detail=message or f"HTTP {status_code}",
@@ -112,7 +152,14 @@ def abort_if(
     *,
     headers: Mapping[str, str] | None = None,
 ) -> None:
-    """Abort with ``status_code`` when ``condition`` is truthy."""
+    """Abort with ``status_code`` when ``condition`` is truthy.
+
+    Args:
+        condition: Condition.
+        status_code: HTTP status code.
+        message: Message text.
+        headers: HTTP headers mapping.
+    """
     if condition:
         abort(status_code, message, headers=headers)
 
@@ -124,13 +171,27 @@ def abort_unless(
     *,
     headers: Mapping[str, str] | None = None,
 ) -> None:
-    """Abort with ``status_code`` when ``condition`` is falsy."""
+    """Abort with ``status_code`` when ``condition`` is falsy.
+
+    Args:
+        condition: Condition.
+        status_code: HTTP status code.
+        message: Message text.
+        headers: HTTP headers mapping.
+    """
     if not condition:
         abort(status_code, message, headers=headers)
 
 
 def blank(value: object) -> bool:
-    """Return whether ``value`` is blank by Laravel-style rules."""
+    """Return whether ``value`` is blank by Laravel-style rules.
+
+    Args:
+        value: Value to process.
+
+    Returns:
+        Whether ``value`` is blank by Laravel-style rules.
+    """
     if value is None:
         return True
     if isinstance(value, str):
@@ -141,7 +202,14 @@ def blank(value: object) -> bool:
 
 
 def filled(value: object) -> bool:
-    """Return whether ``value`` is not blank."""
+    """Return whether ``value`` is not blank.
+
+    Args:
+        value: Value to process.
+
+    Returns:
+        Whether ``value`` is not blank.
+    """
     return not blank(value)
 
 
@@ -150,18 +218,43 @@ def transform[T, R](
     callback: Callable[[T], R],
     default: R | None = None,
 ) -> R | None:
-    """Apply ``callback`` to ``value`` unless it is ``None``."""
+    """Apply ``callback`` to ``value`` unless it is ``None``.
+
+    Args:
+        value: Value to process.
+        callback: Callback to invoke.
+        default: Value used when no value is supplied.
+
+    Returns:
+        ``callback`` to ``value`` unless it is ``None``.
+    """
     if value is None:
         return default
     return callback(value)
 
 
 def head[T](values: Iterable[T], default: T | None = None) -> T | None:
-    """Return the first item in ``values`` or ``default`` when empty."""
+    """Return the first item in ``values`` or ``default`` when empty.
+
+    Args:
+        values: Mapping of configuration values.
+        default: Value used when no value is supplied.
+
+    Returns:
+        The first item in ``values`` or ``default`` when empty.
+    """
     return next(iter(values), default)
 
 
 def last[T](values: Iterable[T], default: T | None = None) -> T | None:
-    """Return the last item in ``values`` or ``default`` when empty."""
+    """Return the last item in ``values`` or ``default`` when empty.
+
+    Args:
+        values: Mapping of configuration values.
+        default: Value used when no value is supplied.
+
+    Returns:
+        The last item in ``values`` or ``default`` when empty.
+    """
     items = list(values)
     return items[-1] if items else default

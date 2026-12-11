@@ -1,4 +1,10 @@
-"""AI workflow service."""
+"""AI workflow service.
+
+This module implements the aI workflow service.
+"""
+
+# LangGraph compiled-graph types are partially unknown under strict mode.
+# pyright: reportUnknownMemberType=false
 
 from __future__ import annotations
 
@@ -27,7 +33,13 @@ if TYPE_CHECKING:
 
 
 class WorkflowService(WorkflowRunner):
-    """Run LangGraph workflows backed by configured chat models."""
+    """Run LangGraph workflows backed by configured chat models.
+
+    Attributes:
+        _models: Chat model factory supplied by the caller.
+        _checkpointer: Base checkpoint saver supplied by the caller.
+        _runs: Workflow run repository.
+    """
 
     def __init__(
         self,
@@ -35,7 +47,13 @@ class WorkflowService(WorkflowRunner):
         checkpointer: BaseCheckpointSaver[Any],
         runs: WorkflowRunRepository,
     ) -> None:
-        """Store the chat model factory, checkpointer and run store."""
+        """Store the chat model factory, checkpointer and run store.
+
+        Args:
+            models: Chat model factory supplied by the caller.
+            checkpointer: Base checkpoint saver supplied by the caller.
+            runs: Workflow run repository.
+        """
         self._models = models
         self._checkpointer = checkpointer
         self._runs = runs
@@ -47,7 +65,16 @@ class WorkflowService(WorkflowRunner):
         model: str | None = None,
         run_id: UUID,
     ) -> str:
-        """Run the workflow graph for ``prompt`` and persist its outcome."""
+        """Run the workflow graph for ``prompt`` and persist its outcome.
+
+        Args:
+            prompt: Prompt text sent to the model.
+            model: Model name.
+            run_id: Identifier of the workflow run.
+
+        Returns:
+            The workflow graph for ``prompt`` and persist its outcome.
+        """
         record = require_found(
             await self._runs.find(run_id),
             lambda: WorkflowRunNotFoundError(str(run_id)),

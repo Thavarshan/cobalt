@@ -124,14 +124,14 @@ class StubWorkflowRunRepository(WorkflowRunRepository):
         """Return the preset record."""
         return self.record
 
-    async def add(self, record: WorkflowRunRecord) -> WorkflowRunRecord:
-        """Record and return ``record``."""
-        self.records.append(record)
-        return record
+    async def add(self, instance: WorkflowRunRecord) -> WorkflowRunRecord:
+        """Record and return ``instance``."""
+        self.records.append(instance)
+        return instance
 
-    async def save(self, record: WorkflowRunRecord) -> WorkflowRunRecord:
-        """Return ``record`` unchanged."""
-        return record
+    async def save(self, instance: WorkflowRunRecord) -> WorkflowRunRecord:
+        """Return ``instance`` unchanged."""
+        return instance
 
 
 def build_user_service(

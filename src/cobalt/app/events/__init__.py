@@ -1,4 +1,7 @@
-"""Domain events."""
+"""Domain events.
+
+This module implements the domain events.
+"""
 
 from cobalt.app.events.dispatcher import SyncEventDispatcher
 from cobalt.app.events.event import Event

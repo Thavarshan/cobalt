@@ -1,4 +1,10 @@
-"""Authentication service provider."""
+"""Authentication service provider.
+
+This module implements the authentication service provider.
+"""
+
+# Dishka overloads are partially unknown under strict mode.
+# pyright: reportUnknownVariableType=false
 
 from __future__ import annotations
 
@@ -18,20 +24,37 @@ from cobalt.app.services.auth import AuthService
 
 
 class AuthServiceProvider(Provider):
-    """Bind JWT issuance and request authentication."""
+    """Bind JWT issuance and request authentication.
+
+    The JWT issuance and request authentication is bound.
+    """
 
     jwt = provide(JwtService, scope=Scope.APP)
 
     @provide(scope=Scope.APP)
     def token_service(self, jwt_service: JwtService) -> TokenService:
-        """Expose JWT handling through its contract."""
+        """Expose JWT handling through its contract.
+
+        Args:
+            jwt_service: Jwt service supplied by the caller.
+
+        Returns:
+            JWT handling through its contract.
+        """
         return jwt_service
 
     auth_service = provide(AuthService, scope=Scope.REQUEST)
 
     @provide(scope=Scope.REQUEST)
     def authenticator(self, auth: AuthService) -> Authenticator:
-        """Expose the auth service through its contract."""
+        """Expose the auth service through its contract.
+
+        Args:
+            auth: Authentication configuration.
+
+        Returns:
+            The auth service through its contract.
+        """
         return auth
 
     @provide(scope=Scope.REQUEST)
@@ -40,5 +63,13 @@ class AuthServiceProvider(Provider):
         request: Request,
         auth: Authenticator,
     ) -> User:
-        """Return the user authenticated by the request token."""
+        """Return the user authenticated by the request token.
+
+        Args:
+            request: Incoming HTTP request.
+            auth: Authentication configuration.
+
+        Returns:
+            The user authenticated by the request token.
+        """
         return await resolve_user(request, auth)

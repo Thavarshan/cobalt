@@ -1,4 +1,7 @@
-"""Resend mail transport."""
+"""Resend mail transport.
+
+This module implements the resend mail transport.
+"""
 
 from __future__ import annotations
 
@@ -16,7 +19,14 @@ logger = structlog.get_logger(__name__)
 
 
 class ResendMailer(Mailer):
-    """Deliver plain-text mail through the Resend API."""
+    """Deliver plain-text mail through the Resend API.
+
+    Attributes:
+        _api_key: Api key.
+        _sender: Sender.
+        base_url: Base url.
+        _transport: Transport.
+    """
 
     def __init__(
         self,
@@ -26,14 +36,25 @@ class ResendMailer(Mailer):
         base_url: str = "https://api.resend.com",
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
-        """Store the API credentials and sender identity."""
+        """Store the API credentials and sender identity.
+
+        Args:
+            api_key: Api key.
+            sender: Sender.
+            base_url: Base url.
+            transport: Transport.
+        """
         self._api_key = api_key
         self._sender = sender
         self._base_url = base_url.rstrip("/")
         self._transport = transport
 
     async def send(self, message: MailMessage) -> None:
-        """Send ``message`` as a plain-text email."""
+        """Send ``message`` as a plain-text email.
+
+        Args:
+            message: Message text.
+        """
         if not self._api_key:
             message_text = "Resend API key is not configured."
             raise RuntimeError(message_text)

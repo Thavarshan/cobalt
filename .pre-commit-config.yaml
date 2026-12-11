@@ -1,7 +1,46 @@
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # pragma: allowlist secret - pinned hook revision
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+      - id: detect-private-key
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.0
+    rev: v0.17.6
     hooks:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: pyright
+        name: Pyright strict type check
+        entry: uv run pyright
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: python-source-standards
+        name: Multiline docstrings in production code
+        entry: uv run python scripts/check_python_standards.py --docblocks-only
+        language: system
+        pass_filenames: false
+      - id: bandit
+        name: Bandit security analysis
+        entry: uv run bandit -r src -q
+        language: system
+        pass_filenames: false
+      - id: detect-secrets
+        name: Detect secrets against the reviewed baseline
+        entry: uv run detect-secrets-hook --baseline .secrets.baseline
+        language: system
+        exclude: ^\.secrets\.baseline$
+        types: [text]

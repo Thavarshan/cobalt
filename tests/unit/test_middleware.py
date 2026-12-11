@@ -156,9 +156,11 @@ async def test_cors_handles_preflight() -> None:
 async def test_cors_ignores_non_http_scopes() -> None:
     """Pass non-HTTP scopes straight through."""
     seen: list[str] = []
-    middleware = CorsMiddleware(
-        AsgiStub(lambda scope, receive, send: seen.append(scope["type"])),
-    )
+
+    def record(scope: Any, receive: Any, send: Any) -> None:
+        seen.append(scope["type"])
+
+    middleware = CorsMiddleware(AsgiStub(record))
 
     await middleware({"type": "lifespan"}, None, None)  # type: ignore[arg-type]
 

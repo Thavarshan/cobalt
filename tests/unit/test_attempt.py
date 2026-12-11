@@ -14,7 +14,7 @@ async def succeed() -> int:
 
 async def succeed_with_none() -> None:
     """Return ``None`` as a successful value."""
-    return None
+    return
 
 
 async def fail(error: BaseException) -> int:

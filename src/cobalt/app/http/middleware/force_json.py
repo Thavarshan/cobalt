@@ -1,4 +1,7 @@
-"""JSON request middleware."""
+"""JSON request middleware.
+
+This module implements the jSON request middleware.
+"""
 
 from __future__ import annotations
 
@@ -20,13 +23,27 @@ JSON_MEDIA_TYPE = "application/json"
 
 
 def is_json_content_type(value: str) -> bool:
-    """Return whether ``value`` is a JSON media type."""
+    """Return whether ``value`` is a JSON media type.
+
+    Args:
+        value: Value to process.
+
+    Returns:
+        Whether ``value`` is a JSON media type.
+    """
     media_type = value.partition(";")[0].strip().lower()
     return media_type == JSON_MEDIA_TYPE or media_type.endswith("+json")
 
 
 def accepts_json(value: str | None) -> bool:
-    """Return whether an ``Accept`` header allows a JSON response."""
+    """Return whether an ``Accept`` header allows a JSON response.
+
+    Args:
+        value: Value to process.
+
+    Returns:
+        Whether an ``Accept`` header allows a JSON response.
+    """
     if not value:
         return True
     for item in value.split(","):
@@ -39,14 +56,25 @@ def accepts_json(value: str | None) -> bool:
 
 
 class ForceJsonMiddleware(BaseHTTPMiddleware):
-    """Reject browser page requests and non-JSON request bodies."""
+    """Reject browser page requests and non-JSON request bodies.
+
+    This class rejects browser page requests and non-JSON request bodies.
+    """
 
     async def dispatch(
         self,
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        """Enforce JSON request and response media types."""
+        """Enforce JSON request and response media types.
+
+        Args:
+            request: Incoming HTTP request.
+            call_next: Next middleware in the chain.
+
+        Returns:
+            JSON request and response media types.
+        """
         if request.method == "OPTIONS" or self._is_ignored(request):
             return await call_next(request)
 

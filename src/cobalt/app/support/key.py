@@ -1,4 +1,7 @@
-"""Application key generation and storage."""
+"""Application key generation and storage.
+
+This module implements the application key generation and storage.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +17,11 @@ APP_KEY_PATTERN = re.compile(r"^APP_KEY=.*$", re.MULTILINE)
 
 
 def generate_key() -> str:
-    """Return a new random application key."""
+    """Return a new random application key.
+
+    Returns:
+        A new random application key.
+    """
     return "base64:" + base64.b64encode(secrets.token_bytes(32)).decode()
 
 

@@ -1,4 +1,7 @@
-"""Login request payload."""
+"""Login request payload.
+
+This module implements the login request payload.
+"""
 
 from pydantic import BaseModel, Field
 
@@ -6,7 +9,12 @@ from cobalt.app.rules import EMAIL_PATTERN
 
 
 class LoginUserRequest(BaseModel):
-    """Validated payload for authenticating a user."""
+    """Validated payload for authenticating a user.
+
+    Attributes:
+        email: Email address.
+        password: Password supplied by the caller.
+    """
 
     email: str = Field(
         min_length=3,

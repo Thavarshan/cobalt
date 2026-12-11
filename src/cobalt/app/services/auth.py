@@ -1,4 +1,7 @@
-"""Authentication service."""
+"""Authentication service.
+
+This module implements the authentication service.
+"""
 
 from __future__ import annotations
 
@@ -24,7 +27,13 @@ if TYPE_CHECKING:
 
 
 class AuthService(DispatchesEvents, Authenticator):
-    """Register and authenticate users, issuing JWT access tokens."""
+    """Register and authenticate users, issuing JWT access tokens.
+
+    Attributes:
+        users: User repository.
+        tokens: Token service supplied by the caller.
+        events: Event dispatcher.
+    """
 
     def __init__(
         self,
@@ -32,7 +41,13 @@ class AuthService(DispatchesEvents, Authenticator):
         tokens: TokenService,
         events: EventDispatcher,
     ) -> None:
-        """Store the user manager, token issuer and event dispatcher."""
+        """Store the user manager, token issuer and event dispatcher.
+
+        Args:
+            users: User repository.
+            tokens: Token service supplied by the caller.
+            events: Event dispatcher.
+        """
         self.users: UserManager = users
         self.tokens: TokenService = tokens
         self.events: EventDispatcher = events
@@ -44,7 +59,16 @@ class AuthService(DispatchesEvents, Authenticator):
         email: str,
         password: str,
     ) -> AuthResult:
-        """Register a new user and return an access token."""
+        """Register a new user and return an access token.
+
+        Args:
+            name: Name of the record.
+            email: Email address.
+            password: Password supplied by the caller.
+
+        Returns:
+            A new user and return an access token.
+        """
         user = await self.users.create(
             name=name,
             email=email,
@@ -53,7 +77,15 @@ class AuthService(DispatchesEvents, Authenticator):
         return self._result(user)
 
     async def login(self, *, email: str, password: str) -> AuthResult:
-        """Authenticate a user and return an access token."""
+        """Authenticate a user and return an access token.
+
+        Args:
+            email: Email address.
+            password: Password supplied by the caller.
+
+        Returns:
+            A user and return an access token.
+        """
         user = await self.users.authenticate(email=email, password=password)
         await self.dispatch(
             UserAuthenticated(user_id=user.id, email=user.email),
@@ -61,7 +93,14 @@ class AuthService(DispatchesEvents, Authenticator):
         return self._result(user)
 
     async def user_from_token(self, token: str) -> User:
-        """Resolve the user referenced by ``token``."""
+        """Resolve the user referenced by ``token``.
+
+        Args:
+            token: Bearer token to verify.
+
+        Returns:
+            The user referenced by ``token``.
+        """
         payload = self.tokens.decode(token)
         try:
             user_id = int(str(payload.get("sub")))
@@ -77,7 +116,11 @@ class AuthService(DispatchesEvents, Authenticator):
         return user
 
     async def logout(self, user: User) -> None:
-        """End the session for ``user``, revoking its tokens."""
+        """End the session for ``user``, revoking its tokens.
+
+        Args:
+            user: User record.
+        """
         await self.users.revoke_tokens(user.id)
         await self.dispatch(
             UserLoggedOut(user_id=user.id, email=user.email),

@@ -1,4 +1,7 @@
-"""Mail delivery."""
+"""Mail delivery.
+
+This module implements the mail delivery.
+"""
 
 from cobalt.app.mail.account_deleted import AccountDeletedMail
 from cobalt.app.mail.account_updated import AccountUpdatedMail

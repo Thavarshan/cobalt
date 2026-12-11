@@ -1,4 +1,7 @@
-"""Notification contract."""
+"""Notification contract.
+
+This module implements the notification contract.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +13,15 @@ if TYPE_CHECKING:
 
 @runtime_checkable
 class Notifier(Protocol):
-    """Deliver user notifications."""
+    """Deliver user notifications.
+
+    Implementations of this protocol provide these operations.
+    """
 
     async def notify(self, notification: Notification) -> None:
-        """Deliver ``notification``."""
+        """Deliver ``notification``.
+
+        Args:
+            notification: Notification supplied by the caller.
+        """
+        ...

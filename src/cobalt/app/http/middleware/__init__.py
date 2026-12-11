@@ -1,4 +1,7 @@
-"""HTTP middleware."""
+"""HTTP middleware.
+
+This module implements the hTTP middleware.
+"""
 
 from __future__ import annotations
 

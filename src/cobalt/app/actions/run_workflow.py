@@ -1,4 +1,7 @@
-"""Run workflow action."""
+"""Run workflow action.
+
+This module implements the run workflow action.
+"""
 
 from __future__ import annotations
 
@@ -19,14 +22,24 @@ if TYPE_CHECKING:
 
 
 class RunWorkflowAction:
-    """Queue an AI workflow run from values supplied by any delivery layer."""
+    """Queue an AI workflow run from values supplied by any delivery layer.
+
+    Attributes:
+        jobs: Jobs to dispatch.
+        runs: Workflow run repository.
+    """
 
     def __init__(
         self,
         jobs: JobDispatcher,
         runs: WorkflowRunRepository,
     ) -> None:
-        """Store the job dispatcher and run repository."""
+        """Store the job dispatcher and run repository.
+
+        Args:
+            jobs: Jobs to dispatch.
+            runs: Workflow run repository.
+        """
         self.jobs: JobDispatcher = jobs
         self.runs: WorkflowRunRepository = runs
 
@@ -37,7 +50,16 @@ class RunWorkflowAction:
         model: str | None = None,
         user_id: int,
     ) -> UUID:
-        """Record and queue the workflow, returning its run identifier."""
+        """Record and queue the workflow, returning its run identifier.
+
+        Args:
+            prompt: Prompt text sent to the model.
+            model: Model name.
+            user_id: Identifier of the user.
+
+        Returns:
+            And queue the workflow, returning its run identifier.
+        """
         run_id = uuid4()
         await self.runs.add(
             WorkflowRunRecord(

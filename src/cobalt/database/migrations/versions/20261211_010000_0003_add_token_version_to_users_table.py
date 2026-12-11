@@ -22,7 +22,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Add the ``token_version`` column to ``users``."""
+    """Add the ``token_version`` column to ``users``.
+
+    The ``token_version`` column to ``users`` is added.
+    """
     op.add_column(
         "users",
         sa.Column(
@@ -35,5 +38,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the ``token_version`` column from ``users``."""
+    """Drop the ``token_version`` column from ``users``.
+
+    The ``token_version`` column from ``users`` is dropped.
+    """
     op.drop_column("users", "token_version")

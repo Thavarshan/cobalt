@@ -1,4 +1,7 @@
-"""Database layer."""
+"""Database layer.
+
+This module implements the database layer.
+"""
 
 from __future__ import annotations
 
@@ -12,11 +15,21 @@ if TYPE_CHECKING:
 
 
 class Base(DeclarativeBase):
-    """Base class for every ORM model."""
+    """Base class for every ORM model.
+
+    This class is the base class for every ORM model.
+    """
 
 
 def build_database_url(connection: Mapping[str, Any]) -> str:
-    """Build a SQLAlchemy URL from a connection configuration mapping."""
+    """Build a SQLAlchemy URL from a connection configuration mapping.
+
+    Args:
+        connection: Database connection mapping.
+
+    Returns:
+        A SQLAlchemy URL from a connection configuration mapping.
+    """
     return URL.create(
         drivername=str(connection["driver"]),
         username=str(connection["username"]),

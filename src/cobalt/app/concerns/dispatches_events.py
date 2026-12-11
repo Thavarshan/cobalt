@@ -1,4 +1,7 @@
-"""Event dispatch concern for services."""
+"""Event dispatch concern for services.
+
+This module implements the event dispatch concern for services.
+"""
 
 from __future__ import annotations
 
@@ -10,10 +13,18 @@ if TYPE_CHECKING:
 
 
 class DispatchesEvents:
-    """Give a service a single place to emit domain events."""
+    """Give a service a single place to emit domain events.
+
+    Attributes:
+        events: Event dispatcher.
+    """
 
     events: EventDispatcher
 
     async def dispatch(self, event: Event) -> None:
-        """Dispatch ``event`` through the configured dispatcher."""
+        """Dispatch ``event`` through the configured dispatcher.
+
+        Args:
+            event: Event being handled.
+        """
         await self.events.dispatch(event)

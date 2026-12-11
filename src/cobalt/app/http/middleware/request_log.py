@@ -1,4 +1,7 @@
-"""Request logging middleware."""
+"""Request logging middleware.
+
+This module implements the request logging middleware.
+"""
 
 from __future__ import annotations
 
@@ -18,14 +21,25 @@ logger = structlog.get_logger(__name__)
 
 
 class RequestLogMiddleware(BaseHTTPMiddleware):
-    """Log every request with its status and duration."""
+    """Log every request with its status and duration.
+
+    The every request with its status and duration is logged.
+    """
 
     async def dispatch(
         self,
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        """Log the request lifecycle."""
+        """Log the request lifecycle.
+
+        Args:
+            request: Incoming HTTP request.
+            call_next: Next middleware in the chain.
+
+        Returns:
+            The request lifecycle.
+        """
         started = time.perf_counter()
         response = await call_next(request)
         duration_ms = (time.perf_counter() - started) * 1000

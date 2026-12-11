@@ -1,4 +1,10 @@
-"""Database service provider."""
+"""Database service provider.
+
+This module implements the database service provider.
+"""
+
+# Dishka overloads are partially unknown under strict mode.
+# pyright: reportUnknownVariableType=false
 
 from __future__ import annotations
 
@@ -23,11 +29,21 @@ from cobalt.database.seeders.users import UserSeeder
 
 
 class DatabaseServiceProvider(Provider):
-    """Binds the database engine and request-scoped sessions."""
+    """Binds the database engine and request-scoped sessions.
+
+    The database engine and request-scoped sessions is bound.
+    """
 
     @provide(scope=Scope.APP)
     def engine(self, config: Config) -> AsyncEngine:
-        """Create the shared async engine from configuration."""
+        """Create the shared async engine from configuration.
+
+        Args:
+            config: Application configuration.
+
+        Returns:
+            The shared async engine from configuration.
+        """
         name = config.get_str("database.default", "postgres")
         connection = config.get(f"database.connections.{name}")
         return create_async_engine(
@@ -43,7 +59,14 @@ class DatabaseServiceProvider(Provider):
         self,
         engine: AsyncEngine,
     ) -> AsyncGenerator[AsyncSession, None]:
-        """Open a request-scoped session, committing on success."""
+        """Open a request-scoped session, committing on success.
+
+        Args:
+            engine: Async database engine.
+
+        Returns:
+            A request-scoped session, committing on success.
+        """
         async with AsyncSession(engine, expire_on_commit=False) as session:
             try:
                 yield session
@@ -62,5 +85,12 @@ class DatabaseServiceProvider(Provider):
         self,
         repository: SqlRateLimitRepository,
     ) -> RateLimiter:
-        """Expose the SQL rate limiter through its contract."""
+        """Expose the SQL rate limiter through its contract.
+
+        Args:
+            repository: Repository dependency.
+
+        Returns:
+            The SQL rate limiter through its contract.
+        """
         return repository

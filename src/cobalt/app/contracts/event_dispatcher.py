@@ -1,4 +1,7 @@
-"""Event dispatcher contract."""
+"""Event dispatcher contract.
+
+This module implements the event dispatcher contract.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +13,15 @@ if TYPE_CHECKING:
 
 @runtime_checkable
 class EventDispatcher(Protocol):
-    """Dispatch domain events to their registered listeners."""
+    """Dispatch domain events to their registered listeners.
+
+    Implementations of this protocol provide these operations.
+    """
 
     async def dispatch(self, event: Event) -> None:
-        """Send ``event`` to every interested listener."""
+        """Send ``event`` to every interested listener.
+
+        Args:
+            event: Event being handled.
+        """
+        ...

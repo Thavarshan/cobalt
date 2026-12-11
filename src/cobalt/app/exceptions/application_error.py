@@ -1,4 +1,7 @@
-"""Base application exception."""
+"""Base application exception.
+
+This module implements the base application exception.
+"""
 
 from __future__ import annotations
 
@@ -20,6 +23,10 @@ class ApplicationError(Exception):
     headers: ClassVar[Mapping[str, str] | None] = None
 
     def __init__(self, message: str = "An application error occurred.") -> None:
-        """Build an application error with ``message``."""
+        """Build an application error with ``message``.
+
+        Args:
+            message: Message text.
+        """
         super().__init__(message)
         self.errors: Mapping[str, list[str]] | None = None

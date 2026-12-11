@@ -1,4 +1,7 @@
-"""Workflow controller."""
+"""Workflow controller.
+
+This module implements the workflow controller.
+"""
 
 from uuid import UUID
 
@@ -20,10 +23,16 @@ from cobalt.app.support.lookup import require_found
 
 
 class WorkflowController(Controller):
-    """Handle AI workflow run requests."""
+    """Handle AI workflow run requests.
+
+    The AI workflow run requests is handled.
+    """
 
     def __init__(self) -> None:
-        """Bind the workflow run policy used for authorization."""
+        """Bind the workflow run policy used for authorization.
+
+        The workflow run policy used for authorization is bound.
+        """
         self.policy = WorkflowRunPolicy()
 
     async def store(
@@ -32,7 +41,16 @@ class WorkflowController(Controller):
         current: FromDishka[User],
         action: FromDishka[RunWorkflowAction],
     ) -> WorkflowRunResource:
-        """Queue a workflow run and return its run identifier."""
+        """Queue a workflow run and return its run identifier.
+
+        Args:
+            request: Incoming HTTP request.
+            current: Current value.
+            action: Action to perform.
+
+        Returns:
+            A workflow run and return its run identifier.
+        """
         run_id = await action.execute(
             prompt=request.prompt,
             model=request.model,
@@ -46,7 +64,16 @@ class WorkflowController(Controller):
         current: FromDishka[User],
         runs: FromDishka[WorkflowRunRepository],
     ) -> WorkflowRunResource:
-        """Show a workflow run owned by the authenticated user."""
+        """Show a workflow run owned by the authenticated user.
+
+        Args:
+            run_id: Identifier of the workflow run.
+            current: Current value.
+            runs: Workflow run repository.
+
+        Returns:
+            A workflow run owned by the authenticated user.
+        """
         record = require_found(
             await runs.find(run_id),
             lambda: WorkflowRunNotFoundError(str(run_id)),

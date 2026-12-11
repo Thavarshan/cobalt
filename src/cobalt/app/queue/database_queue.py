@@ -1,4 +1,7 @@
-"""Database-backed queue operations used by workers."""
+"""Database-backed queue operations used by workers.
+
+This module implements the database-backed queue operations used by workers.
+"""
 
 from __future__ import annotations
 
@@ -21,7 +24,12 @@ if TYPE_CHECKING:
 
 
 class DatabaseQueue:
-    """Reserve, release and remove persisted jobs."""
+    """Reserve, release and remove persisted jobs.
+
+    Attributes:
+        engine: Async database engine.
+        _retry_after: Retry after.
+    """
 
     def __init__(
         self,
@@ -29,7 +37,12 @@ class DatabaseQueue:
         *,
         retry_after: float = 90.0,
     ) -> None:
-        """Create a queue bound to ``engine``."""
+        """Create a queue bound to ``engine``.
+
+        Args:
+            engine: Async database engine.
+            retry_after: Retry after.
+        """
         self._sessions = async_sessionmaker(engine, expire_on_commit=False)
         self._retry_after = retry_after
         self._reserve_lock = asyncio.Lock()
@@ -40,7 +53,15 @@ class DatabaseQueue:
         queue: str | None = None,
         worker: str,
     ) -> JobSnapshot | None:
-        """Reserve the next available job for ``worker``."""
+        """Reserve the next available job for ``worker``.
+
+        Args:
+            queue: Name of the queue.
+            worker: Queue worker.
+
+        Returns:
+            The next available job for ``worker``.
+        """
         async with self._reserve_lock:
             return await self._reserve(queue=queue, worker=worker)
 
@@ -82,15 +103,28 @@ class DatabaseQueue:
             return self._snapshot(record)
 
     async def complete(self, job_id: UUID) -> None:
-        """Remove a successfully processed job."""
+        """Remove a successfully processed job.
+
+        Args:
+            job_id: Identifier of the job.
+        """
         await self._delete(job_id)
 
     async def discard(self, job_id: UUID) -> None:
-        """Remove a job that exhausted its attempts."""
+        """Remove a job that exhausted its attempts.
+
+        Args:
+            job_id: Identifier of the job.
+        """
         await self.complete(job_id)
 
     async def fail(self, snapshot: JobSnapshot, error: Exception) -> None:
-        """Record ``snapshot`` as failed and remove it from the queue."""
+        """Record ``snapshot`` as failed and remove it from the queue.
+
+        Args:
+            snapshot: Job snapshot to execute.
+            error: Error factory or exception instance.
+        """
         async with self._sessions() as session, session.begin():
             session.add(
                 FailedJobRecord(
@@ -107,11 +141,23 @@ class DatabaseQueue:
             )
 
     async def failed_size(self, queue: str | None = None) -> int:
-        """Return the number of failed jobs in ``queue``."""
+        """Return the number of failed jobs in ``queue``.
+
+        Args:
+            queue: Name of the queue.
+
+        Returns:
+            The number of failed jobs in ``queue``.
+        """
         return await self._count(FailedJobRecord, queue)
 
     async def release(self, job_id: UUID, *, delay: float) -> None:
-        """Return a failed job to the queue after ``delay`` seconds."""
+        """Return a failed job to the queue after ``delay`` seconds.
+
+        Args:
+            job_id: Identifier of the job.
+            delay: Delay in seconds before the next attempt.
+        """
         async with self._sessions() as session, session.begin():
             record = await session.get(JobRecord, job_id)
             if record is None:
@@ -123,11 +169,25 @@ class DatabaseQueue:
             )
 
     async def size(self, queue: str | None = None) -> int:
-        """Return the number of jobs in ``queue``."""
+        """Return the number of jobs in ``queue``.
+
+        Args:
+            queue: Name of the queue.
+
+        Returns:
+            The number of jobs in ``queue``.
+        """
         return await self._count(JobRecord, queue)
 
     async def clear(self, queue: str | None = None) -> int:
-        """Delete every job in ``queue`` and return the count."""
+        """Delete every job in ``queue`` and return the count.
+
+        Args:
+            queue: Name of the queue.
+
+        Returns:
+            Every job in ``queue`` and return the count.
+        """
         removed = await self._count(JobRecord, queue)
         async with self._sessions() as session, session.begin():
             statement = delete(JobRecord)

@@ -48,7 +48,7 @@ class FakeContainer:
 
 def build_request(token: str | None = None) -> Request:
     """Build a request with an optional bearer token."""
-    headers = []
+    headers: list[tuple[bytes, bytes]] = []
     if token is not None:
         headers.append(
             (b"authorization", f"Bearer {token}".encode()),

@@ -5,6 +5,9 @@ application database with a ``_test`` suffix (for example ``cobalt_test``),
 created on demand and truncated between tests.
 """
 
+# Dishka overloads are partially unknown under strict mode.
+# pyright: reportUnknownVariableType=false
+
 from __future__ import annotations
 
 import os
@@ -24,7 +27,7 @@ from sqlalchemy.ext.asyncio import (
 
 from cobalt.app.exceptions.error_handler import default_exception_handlers
 from cobalt.app.http.middleware import default_middleware
-from cobalt.app.models import (  # noqa: F401 - registers models
+from cobalt.app.models import (
     FailedJobRecord,
     JobRecord,
     RateLimitRecord,
@@ -36,6 +39,15 @@ from cobalt.bootstrap.app import Application
 from cobalt.config import Config, load_config
 from cobalt.database import Base, build_database_url
 from cobalt.routes import api_router
+
+# Referencing every model registers them on the metadata.
+_REGISTERED_MODELS = (
+    FailedJobRecord,
+    JobRecord,
+    RateLimitRecord,
+    User,
+    WorkflowRunRecord,
+)
 
 # Keep tests independent from any local .env file while exercising the
 # application-key fallback used by the JWT service.
@@ -114,14 +126,13 @@ async def engine() -> AsyncIterator[AsyncEngine]:
 
 
 @pytest.fixture(autouse=True)
-async def _reset_database(engine: AsyncEngine) -> AsyncIterator[None]:
+async def _reset_database(engine: AsyncEngine) -> None:
     """Empty every table before each test."""
     tables = ", ".join(sorted(Base.metadata.tables))
     async with engine.begin() as connection:
         await connection.execute(
             text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"),
         )
-    yield
 
 
 @pytest.fixture

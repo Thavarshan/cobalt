@@ -1,4 +1,7 @@
-"""Welcome email listener."""
+"""Welcome email listener.
+
+This module implements the welcome email listener.
+"""
 
 from __future__ import annotations
 
@@ -16,14 +19,26 @@ if TYPE_CHECKING:
 
 
 class SendWelcomeEmail(EventListener):
-    """Queue a welcome email when a user registers."""
+    """Queue a welcome email when a user registers.
+
+    Attributes:
+        jobs: Jobs to dispatch.
+    """
 
     def __init__(self, jobs: JobDispatcher) -> None:
-        """Store the job dispatcher."""
+        """Store the job dispatcher.
+
+        Args:
+            jobs: Jobs to dispatch.
+        """
         self.jobs = jobs
 
     async def handle(self, event: Event) -> None:
-        """Queue the welcome message for a registration event."""
+        """Queue the welcome message for a registration event.
+
+        Args:
+            event: Event being handled.
+        """
         if not isinstance(event, UserRegistered):
             return
         await self.jobs.dispatch(

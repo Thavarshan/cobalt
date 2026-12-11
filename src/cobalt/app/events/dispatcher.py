@@ -1,4 +1,7 @@
-"""Synchronous event dispatcher."""
+"""Synchronous event dispatcher.
+
+This module implements the synchronous event dispatcher.
+"""
 
 from __future__ import annotations
 
@@ -14,19 +17,31 @@ if TYPE_CHECKING:
 
 
 class SyncEventDispatcher(EventDispatcher):
-    """Dispatch events to listeners in registration order."""
+    """Dispatch events to listeners in registration order.
+
+    Attributes:
+        listeners: Mapping supplied by the caller.
+    """
 
     def __init__(
         self,
         listeners: Mapping[type[Event], Sequence[EventListener]],
     ) -> None:
-        """Store the event-to-listener map."""
+        """Store the event-to-listener map.
+
+        Args:
+            listeners: Mapping supplied by the caller.
+        """
         self._listeners = {
             event: tuple(event_listeners)
             for event, event_listeners in listeners.items()
         }
 
     async def dispatch(self, event: Event) -> None:
-        """Send ``event`` to every interested listener."""
+        """Send ``event`` to every interested listener.
+
+        Args:
+            event: Event being handled.
+        """
         for listener in self._listeners.get(type(event), ()):
             await listener.handle(event)

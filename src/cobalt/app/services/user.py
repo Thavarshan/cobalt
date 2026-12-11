@@ -1,4 +1,7 @@
-"""User service."""
+"""User service.
+
+This module implements the user service.
+"""
 
 from __future__ import annotations
 
@@ -28,7 +31,13 @@ if TYPE_CHECKING:
 
 
 class UserService(DispatchesEvents, UserManager):
-    """Business logic for managing users."""
+    """Business logic for managing users.
+
+    Attributes:
+        users: User repository.
+        hasher: Password hasher.
+        events: Event dispatcher.
+    """
 
     def __init__(
         self,
@@ -36,38 +45,76 @@ class UserService(DispatchesEvents, UserManager):
         hasher: Hasher,
         events: EventDispatcher,
     ) -> None:
-        """Store the repository, hasher and event dispatcher."""
+        """Store the repository, hasher and event dispatcher.
+
+        Args:
+            users: User repository.
+            hasher: Password hasher.
+            events: Event dispatcher.
+        """
         self.users: UserRepository = users
         self.hasher: Hasher = hasher
         self.events: EventDispatcher = events
 
     async def list(self) -> Sequence[User]:
-        """Return every user."""
+        """Return every user.
+
+        Returns:
+            Every user.
+        """
         return await self.users.all()
 
     async def first(self) -> User:
-        """Return the first user, raising when none exist."""
+        """Return the first user, raising when none exist.
+
+        Returns:
+            The first user, raising when none exist.
+        """
         return require_found(
             await self.users.first(),
-            lambda: UserNotFoundError(),
+            UserNotFoundError,
         )
 
     async def get(self, user_id: int) -> User:
-        """Return the user with ``user_id``."""
+        """Return the user with ``user_id``.
+
+        Args:
+            user_id: Identifier of the user.
+
+        Returns:
+            The user with ``user_id``.
+        """
         return require_found(
             await self.users.find(user_id),
             lambda: UserNotFoundError(user_id),
         )
 
     async def authenticate(self, *, email: str, password: str) -> User:
-        """Return the user matching ``email`` and ``password``."""
+        """Return the user matching ``email`` and ``password``.
+
+        Args:
+            email: Email address.
+            password: Password supplied by the caller.
+
+        Returns:
+            The user matching ``email`` and ``password``.
+        """
         user = await self.users.find_by_email(email)
         if user is None or not self.hasher.verify(password, user.password):
             raise InvalidCredentialsError
         return user
 
     async def create(self, *, name: str, email: str, password: str) -> User:
-        """Create a new user after checking the email is free."""
+        """Create a new user after checking the email is free.
+
+        Args:
+            name: Name of the record.
+            email: Email address.
+            password: Password supplied by the caller.
+
+        Returns:
+            A new user after checking the email is free.
+        """
         if await self.users.email_exists(email):
             raise EmailAlreadyRegisteredError(email)
         user = User(
@@ -93,7 +140,17 @@ class UserService(DispatchesEvents, UserManager):
         email: str | None = None,
         password: str | None = None,
     ) -> User:
-        """Update the user with ``user_id``."""
+        """Update the user with ``user_id``.
+
+        Args:
+            user_id: Identifier of the user.
+            name: Name of the record.
+            email: Email address.
+            password: Password supplied by the caller.
+
+        Returns:
+            The user with ``user_id``.
+        """
         user = await self.get(user_id)
         if email is not None and email != user.email:
             if await self.users.email_exists(email):
@@ -115,13 +172,21 @@ class UserService(DispatchesEvents, UserManager):
         return user
 
     async def revoke_tokens(self, user_id: int) -> None:
-        """Invalidate every outstanding token for the user."""
+        """Invalidate every outstanding token for the user.
+
+        Args:
+            user_id: Identifier of the user.
+        """
         user = await self.get(user_id)
         user.token_version = (user.token_version or 0) + 1
         await self.users.save(user)
 
     async def delete(self, user_id: int) -> None:
-        """Delete the user with ``user_id``."""
+        """Delete the user with ``user_id``.
+
+        Args:
+            user_id: Identifier of the user.
+        """
         user = await self.get(user_id)
         user_id_value = user.id
         name = user.name

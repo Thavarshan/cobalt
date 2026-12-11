@@ -1,4 +1,7 @@
-"""Queued job model."""
+"""Queued job model.
+
+This module implements the queued job model.
+"""
 
 from datetime import datetime
 from typing import Any
@@ -12,7 +15,21 @@ from cobalt.database import Base
 
 
 class JobRecord(HasTimestamps, Base):
-    """A persisted job waiting for or being handled by a worker."""
+    """A persisted job waiting for or being handled by a worker.
+
+    Attributes:
+        id: Mapped supplied by the caller.
+        queue: Name of the queue.
+        name: Name of the record.
+        payload: Mapped supplied by the caller.
+        attempts: Mapped supplied by the caller.
+        max_attempts: Mapped supplied by the caller.
+        available_at: Mapped supplied by the caller.
+        reserved_at: Mapped supplied by the caller.
+        reserved_by: Mapped supplied by the caller.
+        timeout: Mapped supplied by the caller.
+        backoff: Mapped supplied by the caller.
+    """
 
     __tablename__ = "jobs"
 

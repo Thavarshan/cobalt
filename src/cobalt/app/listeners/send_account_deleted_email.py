@@ -1,4 +1,7 @@
-"""Account deleted email listener."""
+"""Account deleted email listener.
+
+This module implements the account deleted email listener.
+"""
 
 from __future__ import annotations
 
@@ -18,14 +21,26 @@ if TYPE_CHECKING:
 
 
 class SendAccountDeletedEmail(EventListener):
-    """Queue an email when a user is deleted."""
+    """Queue an email when a user is deleted.
+
+    Attributes:
+        jobs: Jobs to dispatch.
+    """
 
     def __init__(self, jobs: JobDispatcher) -> None:
-        """Store the job dispatcher."""
+        """Store the job dispatcher.
+
+        Args:
+            jobs: Jobs to dispatch.
+        """
         self.jobs = jobs
 
     async def handle(self, event: Event) -> None:
-        """Queue the account-deletion message."""
+        """Queue the account-deletion message.
+
+        Args:
+            event: Event being handled.
+        """
         if not isinstance(event, UserDeleted):
             return
         await self.jobs.dispatch(

@@ -208,23 +208,23 @@ def test_abort_uses_the_message_and_headers() -> None:
 def test_abort_if_aborts_on_truthy_conditions() -> None:
     """Raise when the condition is truthy."""
     with pytest.raises(HTTPException):
-        abort_if(True, 409)
+        abort_if(condition=True, status_code=409)
 
 
 def test_abort_if_allows_falsy_conditions() -> None:
     """Continue when the condition is falsy."""
-    abort_if(False, 409)
+    abort_if(condition=False, status_code=409)
 
 
 def test_abort_unless_aborts_on_falsy_conditions() -> None:
     """Raise when the condition is falsy."""
     with pytest.raises(HTTPException):
-        abort_unless(False, 409)
+        abort_unless(condition=False, status_code=409)
 
 
 def test_abort_unless_allows_truthy_conditions() -> None:
     """Continue when the condition is truthy."""
-    abort_unless(True, 409)
+    abort_unless(condition=True, status_code=409)
 
 
 @pytest.mark.parametrize(
@@ -248,12 +248,20 @@ def test_filled_values(value: object) -> None:
 
 def test_transform_calls_the_callback_for_present_values() -> None:
     """Transform values that are not ``None``."""
-    assert transform(2, lambda value: value * 2) == 4
+
+    def double(value: int) -> int:
+        return value * 2
+
+    assert transform(2, double) == 4
 
 
 def test_transform_returns_the_default_for_none() -> None:
     """Skip the callback for ``None`` and use the default."""
-    assert transform(None, lambda value: value * 2, default=7) == 7
+
+    def double(value: int) -> int:
+        return value * 2
+
+    assert transform(None, double, default=7) == 7
 
 
 def test_head_returns_the_first_item() -> None:

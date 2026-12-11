@@ -1,4 +1,7 @@
-"""Mailer contract."""
+"""Mailer contract.
+
+This module implements the mailer contract.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +13,15 @@ if TYPE_CHECKING:
 
 @runtime_checkable
 class Mailer(Protocol):
-    """Deliver mail messages."""
+    """Deliver mail messages.
+
+    Implementations of this protocol provide these operations.
+    """
 
     async def send(self, message: MailMessage) -> None:
-        """Deliver ``message``."""
+        """Deliver ``message``.
+
+        Args:
+            message: Message text.
+        """
+        ...

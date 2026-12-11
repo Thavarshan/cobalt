@@ -1,4 +1,7 @@
-"""User model."""
+"""User model.
+
+This module implements the user model.
+"""
 
 from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
@@ -8,7 +11,15 @@ from cobalt.database import Base
 
 
 class User(HasTimestamps, Base):
-    """A registered user."""
+    """A registered user.
+
+    Attributes:
+        id: Mapped supplied by the caller.
+        name: Name of the record.
+        email: Email address.
+        password: Password supplied by the caller.
+        token_version: Mapped supplied by the caller.
+    """
 
     __tablename__ = "users"
 

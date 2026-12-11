@@ -1,4 +1,7 @@
-"""Asynchronous queue worker."""
+"""Asynchronous queue worker.
+
+This module implements the asynchronous queue worker.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +25,15 @@ logger = structlog.get_logger(__name__)
 
 
 class QueueWorker:
-    """Consume queued jobs with a configurable concurrency."""
+    """Consume queued jobs with a configurable concurrency.
+
+    Attributes:
+        _queue: Name of the queue.
+        _container: Dishka container.
+        concurrency: Maximum number of concurrent executions.
+        _poll_interval: Poll interval.
+        gc_every_jobs: Gc every jobs.
+    """
 
     def __init__(
         self,
@@ -33,7 +44,15 @@ class QueueWorker:
         poll_interval: float = 0.5,
         gc_every_jobs: int = 100,
     ) -> None:
-        """Store the queue, container and worker settings."""
+        """Store the queue, container and worker settings.
+
+        Args:
+            queue: Name of the queue.
+            container: Dishka container.
+            concurrency: Maximum number of concurrent executions.
+            poll_interval: Poll interval.
+            gc_every_jobs: Gc every jobs.
+        """
         self._queue = queue
         self._container = container
         self._concurrency = max(concurrency, 1)
@@ -49,7 +68,13 @@ class QueueWorker:
         concurrency: int | None = None,
         once: bool = False,
     ) -> None:
-        """Process jobs until cancelled, or once when ``once`` is true."""
+        """Process jobs until cancelled, or once when ``once`` is true.
+
+        Args:
+            queue: Name of the queue.
+            concurrency: Maximum number of concurrent executions.
+            once: Whether to process a single item before returning.
+        """
         workers = max(concurrency or self._concurrency, 1)
         tasks = [
             asyncio.create_task(self._consume(queue, once))
@@ -117,7 +142,7 @@ class QueueWorker:
     async def _fail(self, snapshot: JobSnapshot, exc: Exception) -> None:
         """Release or discard a job after a failure."""
         if snapshot.attempts < snapshot.max_attempts:
-            delay = self._backoff(snapshot)
+            delay = snapshot.retry_delay()
             await self._queue.release(snapshot.id, delay=delay)
             logger.warning(
                 "job_released",
@@ -136,11 +161,3 @@ class QueueWorker:
             attempts=snapshot.attempts,
             error=str(exc),
         )
-
-    @staticmethod
-    def _backoff(snapshot: JobSnapshot) -> float:
-        """Return the delay before the next attempt."""
-        if not snapshot.backoff:
-            return 0.0
-        index = min(snapshot.attempts - 1, len(snapshot.backoff) - 1)
-        return max(snapshot.backoff[index], 0.0)

@@ -1,4 +1,7 @@
-"""Queued job infrastructure."""
+"""Queued job infrastructure.
+
+This module implements the queued job infrastructure.
+"""
 
 from cobalt.app.queue.database_queue import DatabaseQueue
 from cobalt.app.queue.dispatcher import QueueDispatcher

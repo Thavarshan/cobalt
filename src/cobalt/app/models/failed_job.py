@@ -1,4 +1,7 @@
-"""Failed queued job model."""
+"""Failed queued job model.
+
+This module implements the failed queued job model.
+"""
 
 from typing import Any
 from uuid import UUID, uuid4
@@ -11,7 +14,17 @@ from cobalt.database import Base
 
 
 class FailedJobRecord(HasTimestamps, Base):
-    """A job that exhausted its attempts and was not retried."""
+    """A job that exhausted its attempts and was not retried.
+
+    Attributes:
+        id: Mapped supplied by the caller.
+        queue: Name of the queue.
+        name: Name of the record.
+        payload: Mapped supplied by the caller.
+        exception: Mapped supplied by the caller.
+        message: Message text.
+        attempts: Mapped supplied by the caller.
+    """
 
     __tablename__ = "failed_jobs"
 

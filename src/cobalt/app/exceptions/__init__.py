@@ -1,4 +1,7 @@
-"""Application exceptions."""
+"""Application exceptions.
+
+This module implements the application exceptions.
+"""
 
 from cobalt.app.exceptions.application_error import ApplicationError
 from cobalt.app.exceptions.authentication_error import AuthenticationError

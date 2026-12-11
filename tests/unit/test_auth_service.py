@@ -1,5 +1,8 @@
 """Tests for the authentication service."""
 
+# PyJWT overloads are partially unknown under strict mode.
+# pyright: reportUnknownMemberType=false
+
 import jwt
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession

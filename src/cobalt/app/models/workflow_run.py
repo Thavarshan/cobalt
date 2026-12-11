@@ -1,4 +1,7 @@
-"""Workflow run model."""
+"""Workflow run model.
+
+This module implements the workflow run model.
+"""
 
 from uuid import UUID, uuid4
 
@@ -10,7 +13,17 @@ from cobalt.database import Base
 
 
 class WorkflowRunRecord(HasTimestamps, Base):
-    """A persisted AI workflow run and its outcome."""
+    """A persisted AI workflow run and its outcome.
+
+    Attributes:
+        id: Mapped supplied by the caller.
+        user_id: Identifier of the user.
+        status: Mapped supplied by the caller.
+        model: Model name.
+        prompt: Prompt text sent to the model.
+        response: Mapped supplied by the caller.
+        error: Error factory or exception instance.
+    """
 
     __tablename__ = "workflow_runs"
 

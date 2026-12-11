@@ -1,4 +1,7 @@
-"""Update user action."""
+"""Update user action.
+
+This module implements the update user action.
+"""
 
 from __future__ import annotations
 
@@ -13,10 +16,18 @@ if TYPE_CHECKING:
 
 
 class UpdateUserAction:
-    """Update a user from values supplied by any delivery layer."""
+    """Update a user from values supplied by any delivery layer.
+
+    Attributes:
+        users: User repository.
+    """
 
     def __init__(self, users: UserManager) -> None:
-        """Store the user manager."""
+        """Store the user manager.
+
+        Args:
+            users: User repository.
+        """
         self.users: UserManager = users
 
     async def execute(
@@ -27,7 +38,17 @@ class UpdateUserAction:
         email: str | None = None,
         password: str | None = None,
     ) -> User:
-        """Update and return the user."""
+        """Update and return the user.
+
+        Args:
+            user_id: Identifier of the user.
+            name: Name of the record.
+            email: Email address.
+            password: Password supplied by the caller.
+
+        Returns:
+            And return the user.
+        """
         return await self.users.update(
             user_id,
             name=name,

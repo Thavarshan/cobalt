@@ -1,4 +1,7 @@
-"""Run workflow job."""
+"""Run workflow job.
+
+This module implements the run workflow job.
+"""
 
 from uuid import UUID
 
@@ -11,7 +14,14 @@ logger = structlog.get_logger(__name__)
 
 
 class RunWorkflowJob(Job):
-    """Run an AI workflow for a prompt in the background."""
+    """Run an AI workflow for a prompt in the background.
+
+    Attributes:
+        prompt: Prompt text sent to the model.
+        model: Model name.
+        run_id: Identifier of the workflow run.
+        user_id: Identifier of the user.
+    """
 
     queue = "ai"
     tries = 2
@@ -27,7 +37,11 @@ class RunWorkflowJob(Job):
         self,
         workflows: WorkflowRunner,
     ) -> None:
-        """Run the workflow and log the response size."""
+        """Run the workflow and log the response size.
+
+        Args:
+            workflows: Workflow runner supplied by the caller.
+        """
         response = await workflows.run(
             prompt=self.prompt,
             model=self.model,

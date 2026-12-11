@@ -1,4 +1,7 @@
-"""Transaction helpers shared by services."""
+"""Transaction helpers shared by services.
+
+This module implements the transaction helpers shared by services.
+"""
 
 from __future__ import annotations
 

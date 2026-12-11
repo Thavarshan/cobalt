@@ -31,10 +31,18 @@ if TYPE_CHECKING:
 
 
 class Application:
-    """Application bootstrapper."""
+    """Application bootstrapper.
+
+    Attributes:
+        config: Application configuration.
+    """
 
     def __init__(self, config: Config) -> None:
-        """Create a builder for ``config``."""
+        """Create a builder for ``config``.
+
+        Args:
+            config: Application configuration.
+        """
         self.config = config
         self._providers: list[Provider] = []
         self._middleware: list[MiddlewareClass] = []
@@ -47,11 +55,25 @@ class Application:
 
     @classmethod
     def configure(cls, config: Config | None = None) -> Application:
-        """Create an application builder, loading config by default."""
+        """Create an application builder, loading config by default.
+
+        Args:
+            config: Application configuration.
+
+        Returns:
+            An application builder, loading config by default.
+        """
         return cls(config if config is not None else load_config())
 
     def with_providers(self, *providers: Provider) -> Application:
-        """Register additional Dishka providers."""
+        """Register additional Dishka providers.
+
+        Args:
+            providers: Provider instances to register.
+
+        Returns:
+            Additional Dishka providers.
+        """
         self._providers.extend(providers)
         return self
 
@@ -61,7 +83,15 @@ class Application:
         api: APIRouter | None = None,
         health: str | Sequence[str] | None = ("/health", "/up"),
     ) -> Application:
-        """Register application routes."""
+        """Register application routes.
+
+        Args:
+            api: A p i router |  none supplied by the caller.
+            health: Health.
+
+        Returns:
+            Application routes.
+        """
         if api is not None:
             self._routers.append(api)
         if health is None:
@@ -76,7 +106,14 @@ class Application:
         self,
         *middleware: MiddlewareClass,
     ) -> Application:
-        """Register HTTP middleware."""
+        """Register HTTP middleware.
+
+        Args:
+            middleware: Middleware classes to register.
+
+        Returns:
+            HTTP middleware.
+        """
         self._middleware.extend(middleware)
         return self
 
@@ -84,12 +121,23 @@ class Application:
         self,
         handlers: dict[int | type[Exception], ExceptionHandler],
     ) -> Application:
-        """Register exception handlers."""
+        """Register exception handlers.
+
+        Args:
+            handlers: Handlers.
+
+        Returns:
+            Exception handlers.
+        """
         self._exception_handlers.update(handlers)
         return self
 
     def create(self) -> FastAPI:
-        """Build the FastAPI application and its Dishka container."""
+        """Build the FastAPI application and its Dishka container.
+
+        Returns:
+            The FastAPI application and its Dishka container.
+        """
         container = create_container(*self._providers)
         app = FastAPI(
             title=self.config.get_str("app.name", "Cobalt"),
@@ -128,7 +176,14 @@ class Application:
 
 
 async def health_check(request: Request) -> dict[str, str]:
-    """Report readiness by verifying database connectivity."""
+    """Report readiness by verifying database connectivity.
+
+    Args:
+        request: Incoming HTTP request.
+
+    Returns:
+        Readiness by verifying database connectivity.
+    """
     try:
         engine: AsyncEngine = await request.app.state.container.get(
             AsyncEngine,
@@ -144,7 +199,11 @@ async def health_check(request: Request) -> dict[str, str]:
 
 
 def create_app() -> FastAPI:
-    """Create the ASGI application served by uvicorn."""
+    """Create the ASGI application served by uvicorn.
+
+    Returns:
+        The ASGI application served by uvicorn.
+    """
     return (
         Application.configure()
         .with_routing(api=api_router(), health=("/health", "/up"))

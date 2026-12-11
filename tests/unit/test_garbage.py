@@ -1,6 +1,7 @@
 """Tests for garbage collection helpers."""
 
 import gc
+from typing import Any
 
 import pytest
 
@@ -12,6 +13,29 @@ from cobalt.app.support.garbage import (
     tune_garbage,
 )
 from cobalt.config import Config
+
+
+def record_thresholds(seen: list[tuple[int, ...]]) -> Any:
+    """Return a set_threshold stand-in recording its arguments."""
+
+    def fake(*args: int) -> None:
+        seen.append(args)
+
+    return fake
+
+
+def record_freeze(calls: list[bool]) -> Any:
+    """Return a freeze stand-in recording its invocation."""
+
+    def fake() -> None:
+        calls.append(True)
+
+    return fake
+
+
+def fake_collect(generation: int = 2) -> int:
+    """Return a fixed collected count."""
+    return 5
 
 
 def test_collect_garbage_returns_collected_count(
@@ -35,7 +59,7 @@ async def test_collect_garbage_async_returns_collected_count(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Run the collection off the event loop and return its count."""
-    monkeypatch.setattr(gc, "collect", lambda generation=2: 5)
+    monkeypatch.setattr(gc, "collect", fake_collect)
 
     assert await collect_garbage_async() == 5
 
@@ -48,7 +72,7 @@ def test_tune_garbage_sets_thresholds(
     monkeypatch.setattr(
         gc,
         "set_threshold",
-        lambda *args: seen.append(args),
+        record_thresholds(seen),
     )
 
     tune_garbage((100, 5, 5))
@@ -62,7 +86,7 @@ def test_freeze_garbage_freezes_tracked_objects(
 ) -> None:
     """Freeze currently tracked objects."""
     calls: list[bool] = []
-    monkeypatch.setattr(gc, "freeze", lambda: calls.append(True))
+    monkeypatch.setattr(gc, "freeze", record_freeze(calls))
 
     freeze_garbage()
 
@@ -78,9 +102,9 @@ def test_configure_garbage_applies_configuration(
     monkeypatch.setattr(
         gc,
         "set_threshold",
-        lambda *args: tuned.append(args),
+        record_thresholds(tuned),
     )
-    monkeypatch.setattr(gc, "freeze", lambda: frozen.append(True))
+    monkeypatch.setattr(gc, "freeze", record_freeze(frozen))
 
     configure_garbage(
         Config(
@@ -109,9 +133,9 @@ def test_configure_garbage_skips_freeze_when_not_configured(
     monkeypatch.setattr(
         gc,
         "set_threshold",
-        lambda *args: tuned.append(args),
+        record_thresholds(tuned),
     )
-    monkeypatch.setattr(gc, "freeze", lambda: frozen.append(True))
+    monkeypatch.setattr(gc, "freeze", record_freeze(frozen))
 
     configure_garbage(
         Config({"gc": {"enabled": True, "freeze_on_start": False}}),
@@ -130,9 +154,9 @@ def test_configure_garbage_skips_everything_when_disabled(
     monkeypatch.setattr(
         gc,
         "set_threshold",
-        lambda *args: tuned.append(args),
+        record_thresholds(tuned),
     )
-    monkeypatch.setattr(gc, "freeze", lambda: frozen.append(True))
+    monkeypatch.setattr(gc, "freeze", record_freeze(frozen))
 
     configure_garbage(Config({"gc": {"enabled": False}}))
 

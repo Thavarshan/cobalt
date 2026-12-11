@@ -1,4 +1,7 @@
-"""User factory."""
+"""User factory.
+
+This module implements the user factory.
+"""
 
 from __future__ import annotations
 
@@ -13,17 +16,31 @@ from cobalt.database.factories.factory import Factory
 
 
 class UserFactory(Factory[User]):
-    """Build user model instances."""
+    """Build user model instances.
+
+    Attributes:
+        session: Database session.
+        hasher: Password hasher.
+    """
 
     model = User
 
     def __init__(self, session: AsyncSession, hasher: Hasher) -> None:
-        """Store the session, hasher and faker generator."""
+        """Store the session, hasher and faker generator.
+
+        Args:
+            session: Database session.
+            hasher: Password hasher.
+        """
         super().__init__(session)
         self.hasher = hasher
 
     def definition(self) -> dict[str, Any]:
-        """Return default attributes for a user."""
+        """Return default attributes for a user.
+
+        Returns:
+            Default attributes for a user.
+        """
         return {
             "name": self.faker.name(),
             "email": f"{uuid4().hex}@example.com",

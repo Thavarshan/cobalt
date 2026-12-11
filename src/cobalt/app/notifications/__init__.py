@@ -1,4 +1,7 @@
-"""User notifications."""
+"""User notifications.
+
+This module implements the user notifications.
+"""
 
 from cobalt.app.notifications.account_changed import AccountChangedNotification
 from cobalt.app.notifications.log_notifier import LogNotifier

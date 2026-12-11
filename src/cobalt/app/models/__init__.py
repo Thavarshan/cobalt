@@ -1,4 +1,7 @@
-"""Domain models."""
+"""Domain models.
+
+This module implements the domain models.
+"""
 
 from cobalt.app.models.failed_job import FailedJobRecord
 from cobalt.app.models.job import JobRecord

@@ -1,4 +1,7 @@
-"""AI model catalog."""
+"""AI model catalog.
+
+This module implements the aI model catalog.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +16,13 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class ModelDefinition:
-    """A model available to workflows."""
+    """A model available to workflows.
+
+    Attributes:
+        id: Id.
+        name: Name of the record.
+        provider: Service provider instance.
+    """
 
     id: str
     name: str
@@ -21,19 +30,35 @@ class ModelDefinition:
 
 
 class ModelCatalog:
-    """Read the model catalog from configuration."""
+    """Read the model catalog from configuration.
+
+    Attributes:
+        _config: Application configuration.
+    """
 
     def __init__(self, config: Config) -> None:
-        """Store the configuration repository."""
+        """Store the configuration repository.
+
+        Args:
+            config: Application configuration.
+        """
         self._config = config
 
     @property
     def default(self) -> str | None:
-        """Return the configured default model identifier."""
+        """Return the configured default model identifier.
+
+        Returns:
+            The configured default model identifier.
+        """
         return self._config.get_str("models.default") or None
 
     def all(self) -> list[ModelDefinition]:
-        """Return every configured model."""
+        """Return every configured model.
+
+        Returns:
+            Every configured model.
+        """
         entries: list[Mapping[str, Any]] = (
             self._config.get("models.catalog", []) or []
         )

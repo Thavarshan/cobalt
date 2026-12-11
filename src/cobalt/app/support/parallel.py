@@ -1,4 +1,7 @@
-"""Process-based parallelism helpers."""
+"""Process-based parallelism helpers.
+
+This module implements the process-based parallelism helpers.
+"""
 
 from __future__ import annotations
 
@@ -16,7 +19,16 @@ async def parallel_map[T, R](
     *,
     max_workers: int | None = None,
 ) -> list[R]:
-    """Apply ``function`` to ``items`` in separate processes."""
+    """Apply ``function`` to ``items`` in separate processes.
+
+    Args:
+        function: Callable to invoke.
+        items: Items to process.
+        max_workers: Max workers.
+
+    Returns:
+        ``function`` to ``items`` in separate processes.
+    """
     values = list(items)
     if not values:
         return []

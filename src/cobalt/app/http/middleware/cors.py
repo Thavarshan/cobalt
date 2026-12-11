@@ -15,10 +15,18 @@ if TYPE_CHECKING:
 
 
 class CorsMiddleware:
-    """Apply CORS headers using the configured policy."""
+    """Apply CORS headers using the configured policy.
+
+    Attributes:
+        app: Application instance.
+    """
 
     def __init__(self, app: ASGIApp) -> None:
-        """Store the wrapped application."""
+        """Store the wrapped application.
+
+        Args:
+            app: Application instance.
+        """
         self.app = app
         self._cors: CORSMiddleware | None = None
 

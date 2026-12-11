@@ -14,10 +14,11 @@ def test_serve_delegates_to_uvicorn(
 ) -> None:
     """Run the ASGI factory with uvicorn."""
     calls: list[dict[str, Any]] = []
-    monkeypatch.setattr(
-        "uvicorn.run",
-        lambda *args, **kwargs: calls.append({"args": args, **kwargs}),
-    )
+
+    def fake_run(*args: Any, **kwargs: Any) -> None:
+        calls.append({"args": args, **kwargs})
+
+    monkeypatch.setattr("uvicorn.run", fake_run)
 
     serve("127.0.0.1", 9000, reload=True)
 
@@ -37,11 +38,11 @@ def test_main_dispatches_serve(
 ) -> None:
     """Parse serve options and start the server."""
     calls: list[tuple[str, int, bool]] = []
-    monkeypatch.setattr(
-        entry,
-        "serve",
-        lambda host, port, *, reload: calls.append((host, port, reload)),
-    )
+
+    def fake_serve(host: str, port: int, *, reload: bool) -> None:
+        calls.append((host, port, reload))
+
+    monkeypatch.setattr(entry, "serve", fake_serve)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -58,11 +59,11 @@ def test_main_dispatches_command(
 ) -> None:
     """Dispatch a registered console command."""
     calls: list[str] = []
-    monkeypatch.setattr(
-        entry,
-        "COMMANDS",
-        {"about": lambda: calls.append("about")},
-    )
+
+    def fake_about() -> None:
+        calls.append("about")
+
+    monkeypatch.setattr(entry, "COMMANDS", {"about": fake_about})
     monkeypatch.setattr(sys, "argv", ["cobalt", "about"])
 
     main()
@@ -75,11 +76,11 @@ def test_main_dispatches_queue_work(
 ) -> None:
     """Parse queue worker options and start the worker."""
     calls: list[dict[str, Any]] = []
-    monkeypatch.setattr(
-        entry,
-        "queue_work",
-        lambda **kwargs: calls.append(kwargs),
-    )
+
+    def fake_queue_work(**kwargs: Any) -> None:
+        calls.append(kwargs)
+
+    monkeypatch.setattr(entry, "queue_work", fake_queue_work)
     monkeypatch.setattr(
         sys,
         "argv",

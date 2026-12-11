@@ -1,4 +1,10 @@
-"""AI service provider."""
+"""AI service provider.
+
+This module implements the aI service provider.
+"""
+
+# Dishka overloads are partially unknown under strict mode.
+# pyright: reportUnknownVariableType=false
 
 from __future__ import annotations
 
@@ -32,7 +38,14 @@ from cobalt.database import build_database_url
 
 
 def postgres_checkpoint_url(config: Config) -> str:
-    """Build a libpq connection string for the Postgres checkpointer."""
+    """Build a libpq connection string for the Postgres checkpointer.
+
+    Args:
+        config: Application configuration.
+
+    Returns:
+        A libpq connection string for the Postgres checkpointer.
+    """
     name = config.get_str("database.default", "postgres")
     connection = config.get(f"database.connections.{name}")
     url = build_database_url(connection)
@@ -41,7 +54,10 @@ def postgres_checkpoint_url(config: Config) -> str:
 
 
 class AiServiceProvider(Provider):
-    """Bind chat models, checkpointing and workflow execution."""
+    """Bind chat models, checkpointing and workflow execution.
+
+    The chat models, checkpointing and workflow execution is bound.
+    """
 
     @provide(scope=Scope.APP)
     def chat_model_factory(
@@ -49,7 +65,15 @@ class AiServiceProvider(Provider):
         config: Config,
         catalog: ModelCatalog,
     ) -> ChatModelFactory:
-        """Expose the LangChain factory through its contract."""
+        """Expose the LangChain factory through its contract.
+
+        Args:
+            config: Application configuration.
+            catalog: Model catalog.
+
+        Returns:
+            The LangChain factory through its contract.
+        """
         return LangChainChatModelFactory(config, catalog)
 
     @provide(scope=Scope.APP)
@@ -57,7 +81,14 @@ class AiServiceProvider(Provider):
         self,
         config: Config,
     ) -> AsyncGenerator[BaseCheckpointSaver[Any], None]:
-        """Provide the configured graph checkpointer."""
+        """Provide the configured graph checkpointer.
+
+        Args:
+            config: Application configuration.
+
+        Returns:
+            The configured graph checkpointer.
+        """
         if config.get_str("ai.checkpoint", "memory").lower() == "postgres":
             async with AsyncPostgresSaver.from_conn_string(
                 postgres_checkpoint_url(config),
@@ -74,12 +105,26 @@ class AiServiceProvider(Provider):
         self,
         repository: SqlWorkflowRunRepository,
     ) -> WorkflowRunRepository:
-        """Expose the SQL workflow run repository through its contract."""
+        """Expose the SQL workflow run repository through its contract.
+
+        Args:
+            repository: Repository dependency.
+
+        Returns:
+            The SQL workflow run repository through its contract.
+        """
         return repository
 
     workflow_service = provide(WorkflowService, scope=Scope.REQUEST)
 
     @provide(scope=Scope.REQUEST)
     def workflow_runner(self, service: WorkflowService) -> WorkflowRunner:
-        """Expose the workflow service through its contract."""
+        """Expose the workflow service through its contract.
+
+        Args:
+            service: Workflow service supplied by the caller.
+
+        Returns:
+            The workflow service through its contract.
+        """
         return service

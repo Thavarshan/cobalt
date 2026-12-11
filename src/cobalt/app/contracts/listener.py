@@ -1,4 +1,7 @@
-"""Event listener contract."""
+"""Event listener contract.
+
+This module implements the event listener contract.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +13,15 @@ if TYPE_CHECKING:
 
 @runtime_checkable
 class EventListener(Protocol):
-    """Handle a domain event."""
+    """Handle a domain event.
+
+    Implementations of this protocol provide these operations.
+    """
 
     async def handle(self, event: Event) -> None:
-        """React to ``event``."""
+        """React to ``event``.
+
+        Args:
+            event: Event being handled.
+        """
+        ...

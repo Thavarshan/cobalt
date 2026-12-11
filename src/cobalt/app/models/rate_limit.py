@@ -1,4 +1,7 @@
-"""Rate limit model."""
+"""Rate limit model.
+
+This module implements the rate limit model.
+"""
 
 from datetime import datetime
 
@@ -9,7 +12,13 @@ from cobalt.database import Base
 
 
 class RateLimitRecord(Base):
-    """A fixed-window request counter for one client key."""
+    """A fixed-window request counter for one client key.
+
+    Attributes:
+        key: Lookup key.
+        count: Current counter value.
+        window_started_at: Start of the current window.
+    """
 
     __tablename__ = "rate_limits"
 

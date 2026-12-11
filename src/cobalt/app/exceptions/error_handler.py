@@ -1,4 +1,7 @@
-"""Centralized exception handling and error logging."""
+"""Centralized exception handling and error logging.
+
+This module implements the centralized exception handling and error logging.
+"""
 
 from __future__ import annotations
 
@@ -23,7 +26,15 @@ logger = structlog.get_logger(__name__)
 
 @dataclass(frozen=True)
 class ErrorResponse:
-    """Normalized error data used for logging and rendering."""
+    """Normalized error data used for logging and rendering.
+
+    Attributes:
+        status_code: HTTP status code.
+        code: Code.
+        message: Message text.
+        errors: Mapping supplied by the caller.
+        headers: HTTP headers mapping.
+    """
 
     status_code: int
     code: str
@@ -32,7 +43,11 @@ class ErrorResponse:
     headers: Mapping[str, str] | None = None
 
     def payload(self) -> dict[str, Any]:
-        """Build the JSON body for this error."""
+        """Build the JSON body for this error.
+
+        Returns:
+            The JSON body for this error.
+        """
         body: dict[str, Any] = {
             "code": self.code,
             "message": self.message,
@@ -45,14 +60,25 @@ class ErrorResponse:
 
 
 class ErrorHandler:
-    """Render every exception as one JSON shape and log it once."""
+    """Render every exception as one JSON shape and log it once.
+
+    This class renders every exception as one JSON shape and log it once.
+    """
 
     async def handle(
         self,
         request: Request,
         exc: Exception,
     ) -> JSONResponse:
-        """Normalize, log and render ``exc``."""
+        """Normalize, log and render ``exc``.
+
+        Args:
+            request: Incoming HTTP request.
+            exc: Exception being handled.
+
+        Returns:
+            Log and render ``exc``.
+        """
         response = self._normalize(exc)
         self._log(request, exc, response)
         return JSONResponse(
@@ -139,7 +165,11 @@ def default_exception_handlers() -> dict[
     int | type[Exception],
     Callable[[Request, Any], Awaitable[Response]],
 ]:
-    """Return the handlers that route every exception through one renderer."""
+    """Return the handlers that route every exception through one renderer.
+
+    Returns:
+        The handlers that route every exception through one renderer.
+    """
     return {
         RequestValidationError: default_error_handler.handle,
         HTTPException: default_error_handler.handle,

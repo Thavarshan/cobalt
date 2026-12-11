@@ -1,4 +1,7 @@
-"""User event logger listener."""
+"""User event logger listener.
+
+This module implements the user event logger listener.
+"""
 
 from __future__ import annotations
 
@@ -20,10 +23,17 @@ logger = structlog.get_logger(__name__)
 
 
 class LogUserEvent(EventListener):
-    """Log every user lifecycle event."""
+    """Log every user lifecycle event.
+
+    The every user lifecycle event is logged.
+    """
 
     async def handle(self, event: Event) -> None:
-        """Write the event to the application log."""
+        """Write the event to the application log.
+
+        Args:
+            event: Event being handled.
+        """
         if not isinstance(
             event,
             (

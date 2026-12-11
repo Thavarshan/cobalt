@@ -1,4 +1,7 @@
-"""Welcome email job."""
+"""Welcome email job.
+
+This module implements the welcome email job.
+"""
 
 from cobalt.app.contracts.mailer import Mailer
 from cobalt.app.jobs.job import Job
@@ -6,7 +9,12 @@ from cobalt.app.mail.welcome import WelcomeMail
 
 
 class SendWelcomeEmailJob(Job):
-    """Queue the welcome email sent after registration."""
+    """Queue the welcome email sent after registration.
+
+    Attributes:
+        name: Name of the record.
+        email: Email address.
+    """
 
     queue = "mail"
     tries = 3
@@ -19,7 +27,11 @@ class SendWelcomeEmailJob(Job):
         self,
         mailer: Mailer,
     ) -> None:
-        """Deliver the welcome message."""
+        """Deliver the welcome message.
+
+        Args:
+            mailer: Mailer implementation.
+        """
         await mailer.send(
             WelcomeMail.for_user(name=self.name, email=self.email),
         )

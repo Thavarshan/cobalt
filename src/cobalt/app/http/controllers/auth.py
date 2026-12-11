@@ -1,4 +1,7 @@
-"""Authentication controller."""
+"""Authentication controller.
+
+This module implements the authentication controller.
+"""
 
 from dishka import FromDishka
 
@@ -16,14 +19,25 @@ from cobalt.app.models.user import User
 
 
 class AuthController(Controller):
-    """Handle registration and authentication requests."""
+    """Handle registration and authentication requests.
+
+    The registration and authentication requests is handled.
+    """
 
     async def register(
         self,
         request: StoreUserRequest,
         action: FromDishka[RegisterUserAction],
     ) -> AuthResource:
-        """Register a user and return an access token."""
+        """Register a user and return an access token.
+
+        Args:
+            request: Incoming HTTP request.
+            action: Action to perform.
+
+        Returns:
+            A user and return an access token.
+        """
         return AuthResource.from_result(
             await action.execute(
                 name=request.name,
@@ -37,7 +51,15 @@ class AuthController(Controller):
         request: LoginUserRequest,
         action: FromDishka[LoginUserAction],
     ) -> AuthResource:
-        """Authenticate a user and return an access token."""
+        """Authenticate a user and return an access token.
+
+        Args:
+            request: Incoming HTTP request.
+            action: Action to perform.
+
+        Returns:
+            A user and return an access token.
+        """
         return AuthResource.from_result(
             await action.execute(
                 email=request.email,
@@ -46,7 +68,14 @@ class AuthController(Controller):
         )
 
     async def me(self, user: FromDishka[User]) -> UserResource:
-        """Return the authenticated user."""
+        """Return the authenticated user.
+
+        Args:
+            user: User record.
+
+        Returns:
+            The authenticated user.
+        """
         return UserResource.model_validate(user)
 
     async def logout(
@@ -54,5 +83,10 @@ class AuthController(Controller):
         user: FromDishka[User],
         auth: FromDishka[Authenticator],
     ) -> None:
-        """End the authenticated session."""
+        """End the authenticated session.
+
+        Args:
+            user: User record.
+            auth: Authentication configuration.
+        """
         await auth.logout(user)

@@ -1,4 +1,7 @@
-"""Queued jobs."""
+"""Queued jobs.
+
+This module implements the queued jobs.
+"""
 
 from cobalt.app.jobs.job import Job
 from cobalt.app.jobs.run_workflow import RunWorkflowJob

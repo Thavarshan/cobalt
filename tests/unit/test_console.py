@@ -1,5 +1,8 @@
 """Tests for console commands."""
 
+# White-box tests exercise console command internals directly.
+# pyright: reportPrivateUsage=false
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
@@ -78,14 +81,15 @@ def test_alembic_config_points_at_project_ini() -> None:
 def test_migrate_runs_upgrade(monkeypatch: pytest.MonkeyPatch) -> None:
     """Run migrations to the latest revision."""
     calls: list[tuple[Any, str]] = []
-    monkeypatch.setattr(
-        "alembic.command.upgrade",
-        lambda config, revision: calls.append((config, revision)),
-    )
-    monkeypatch.setattr(
-        "cobalt.routes.console._alembic_config",
-        lambda: "config",
-    )
+
+    def fake_upgrade(config: Any, revision: str) -> None:
+        calls.append((config, revision))
+
+    def fake_config() -> str:
+        return "config"
+
+    monkeypatch.setattr("alembic.command.upgrade", fake_upgrade)
+    monkeypatch.setattr("cobalt.routes.console._alembic_config", fake_config)
 
     migrate()
 
@@ -97,14 +101,15 @@ def test_migrate_rollback_runs_downgrade(
 ) -> None:
     """Roll back a single migration."""
     calls: list[tuple[Any, str]] = []
-    monkeypatch.setattr(
-        "alembic.command.downgrade",
-        lambda config, revision: calls.append((config, revision)),
-    )
-    monkeypatch.setattr(
-        "cobalt.routes.console._alembic_config",
-        lambda: "config",
-    )
+
+    def fake_downgrade(config: Any, revision: str) -> None:
+        calls.append((config, revision))
+
+    def fake_config() -> str:
+        return "config"
+
+    monkeypatch.setattr("alembic.command.downgrade", fake_downgrade)
+    monkeypatch.setattr("cobalt.routes.console._alembic_config", fake_config)
 
     migrate_rollback()
 
@@ -143,9 +148,9 @@ async def test_seed_runs_database_seeder(
 
         async def __aexit__(
             self,
-            exc_type: object,
+            _exc_type: object,
             exc: object,
-            traceback: object,
+            _traceback: object,
         ) -> None:
             return None
 

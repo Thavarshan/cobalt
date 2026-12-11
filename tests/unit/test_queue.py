@@ -20,7 +20,6 @@ from cobalt.app.queue.dispatcher import QueueDispatcher
 from cobalt.app.queue.job_repository import JobRepository
 from cobalt.app.queue.job_resolver import JobResolver
 from cobalt.app.queue.job_snapshot import JobSnapshot
-from cobalt.app.queue.worker import QueueWorker
 from tests.unit.fakes import RecordingMailer
 
 if TYPE_CHECKING:
@@ -64,7 +63,7 @@ class UnannotatedJob(Job):
 
     value: str
 
-    async def handle(  # type: ignore[override, no-untyped-def]
+    async def handle(  # type: ignore[override, no-untyped-def]  # pyright: ignore[reportMissingParameterType, reportUnknownParameterType]
         self,
         mailer,
     ) -> None:
@@ -326,7 +325,7 @@ def test_backoff_uses_the_last_configured_delay() -> None:
         backoff=(1.0, 5.0),
     )
 
-    assert QueueWorker._backoff(snapshot) == 5.0
+    assert snapshot.retry_delay() == 5.0
 
 
 def test_backoff_defaults_to_zero() -> None:
@@ -342,4 +341,4 @@ def test_backoff_defaults_to_zero() -> None:
         backoff=(),
     )
 
-    assert QueueWorker._backoff(snapshot) == 0.0
+    assert snapshot.retry_delay() == 0.0

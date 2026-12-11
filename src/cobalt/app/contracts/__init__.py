@@ -1,4 +1,7 @@
-"""Shared application contracts."""
+"""Shared application contracts.
+
+This module implements the shared application contracts.
+"""
 
 from cobalt.app.contracts.authenticator import Authenticator
 from cobalt.app.contracts.broadcaster import Broadcaster

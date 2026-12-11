@@ -1,4 +1,8 @@
-"""Attempt an awaitable and return expected failures as data."""
+"""Attempt an awaitable and return expected failures as data.
+
+This module implements the attempt an awaitable and return expected failures as
+data.
+"""
 
 from __future__ import annotations
 
@@ -11,14 +15,22 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Ok[T]:
-    """A successful result."""
+    """A successful result.
+
+    Attributes:
+        value: Value to process.
+    """
 
     value: T
 
 
 @dataclass(frozen=True, slots=True)
 class Err[E: Exception]:
-    """A failed result."""
+    """A failed result.
+
+    Attributes:
+        error: Error factory or exception instance.
+    """
 
     error: E
 

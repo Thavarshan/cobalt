@@ -1,4 +1,7 @@
-"""Request throttling dependency."""
+"""Request throttling dependency.
+
+This module implements the request throttling dependency.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +16,11 @@ from cobalt.app.exceptions.too_many_requests_error import (
 
 
 async def throttle(request: Request) -> None:
-    """Reject clients that exceed the configured request limit."""
+    """Reject clients that exceed the configured request limit.
+
+    Args:
+        request: Incoming HTTP request.
+    """
     config = request.app.state.config
     limiter: RateLimiter = await request.state.dishka_container.get(
         RateLimiter,

@@ -59,3 +59,6 @@ jobs:
 
       - name: Check
         run: make check
+
+      - name: Security checks
+        run: make security

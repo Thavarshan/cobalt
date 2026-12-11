@@ -52,7 +52,7 @@ class FakeTransaction:
 
     def __exit__(self, *args: object) -> None:
         """Exit the transaction."""
-        return None
+        return
 
 
 class FakeConfig:
@@ -107,7 +107,7 @@ class FakeConnect:
 
     async def __aexit__(self, *args: object) -> None:
         """Close the connection."""
-        return None
+        return
 
 
 class FakeEngine:
@@ -119,7 +119,7 @@ class FakeEngine:
 
     async def dispose(self) -> None:
         """Dispose of the fake engine."""
-        return None
+        return
 
 
 def load_env(
@@ -135,15 +135,22 @@ def load_env(
     )
     events: list[str] = []
     monkeypatch.setattr(alembic, "context", context)
+
+    def fake_create_engine(*args: Any, **kwargs: Any) -> FakeEngine:
+        return FakeEngine()
+
+    def fake_file_config(*args: Any, **kwargs: Any) -> None:
+        events.append("fileConfig")
+
     monkeypatch.setattr(
         sa_asyncio,
         "create_async_engine",
-        lambda *args, **kwargs: FakeEngine(),
+        fake_create_engine,
     )
     monkeypatch.setattr(
         logging.config,
         "fileConfig",
-        lambda *args, **kwargs: events.append("fileConfig"),
+        fake_file_config,
     )
     sys.modules.pop(ENV_MODULE, None)
     module = importlib.import_module(ENV_MODULE)

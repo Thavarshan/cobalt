@@ -1,4 +1,7 @@
-"""Logging service provider."""
+"""Logging service provider.
+
+This module implements the logging service provider.
+"""
 
 from __future__ import annotations
 
@@ -13,11 +16,18 @@ if TYPE_CHECKING:
 
 
 class LoggingServiceProvider(Provider):
-    """Apply structured logging configuration at container creation."""
+    """Apply structured logging configuration at container creation.
+
+    The structured logging configuration at container creation is applied.
+    """
 
     @staticmethod
     def configure(config: Config) -> None:
-        """Configure the standard library and ``structlog``."""
+        """Configure the standard library and ``structlog``.
+
+        Args:
+            config: Application configuration.
+        """
         level_name = config.get_str("logging.level", "INFO").upper()
         level = logging.getLevelNamesMapping().get(level_name, logging.INFO)
         json_output = config.get_bool("logging.json")

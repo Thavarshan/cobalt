@@ -1,4 +1,7 @@
-"""Console entry point for the ``cobalt`` command."""
+"""Console entry point for the ``cobalt`` command.
+
+This module implements the console entry point for the ``cobalt`` command.
+"""
 
 import argparse
 
@@ -8,7 +11,13 @@ from cobalt.routes.console import COMMANDS, queue_work
 
 
 def serve(host: str, port: int, *, reload: bool) -> None:
-    """Run the HTTP server with uvicorn."""
+    """Run the HTTP server with uvicorn.
+
+    Args:
+        host: Host to bind.
+        port: Port to bind.
+        reload: Whether to reload on file changes.
+    """
     uvicorn.run(
         "cobalt.bootstrap.app:create_app",
         factory=True,
@@ -19,7 +28,10 @@ def serve(host: str, port: int, *, reload: bool) -> None:
 
 
 def main() -> None:
-    """Run the ``cobalt`` console application."""
+    """Run the ``cobalt`` console application.
+
+    The ``cobalt`` console application is run.
+    """
     parser = argparse.ArgumentParser(prog="cobalt")
     subcommands = parser.add_subparsers(dest="command")
 

@@ -1,5 +1,8 @@
 """Tests for AI chat models, workflow graphs and runs."""
 
+# LangGraph compiled-graph types are partially unknown under strict mode.
+# pyright: reportUnknownMemberType=false
+
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -141,7 +144,8 @@ async def test_workflow_service_records_failures(
 
     class FailingFactory:
         def create(self, model: str | None = None) -> FakeChatModel:
-            raise RuntimeError("no key")
+            message = "no key"
+            raise RuntimeError(message)
 
     runs = SqlWorkflowRunRepository(session)
     run_id = uuid4()
@@ -406,7 +410,7 @@ async def test_postgres_checkpointer_is_provided(
 
         async def __aexit__(self, *args: object) -> None:
             """Leave the saver context."""
-            return None
+            return
 
         async def setup(self) -> None:
             """Record that setup ran."""

@@ -98,12 +98,12 @@ class FakeRequest:
 
     async def __aexit__(
         self,
-        exc_type: object,
+        _exc_type: object,
         exc: object,
-        traceback: object,
+        _traceback: object,
     ) -> None:
         """Leave the request scope."""
-        return None
+        return
 
     async def get(self, dependency: type[Any]) -> Any:
         """Return the service registered for ``dependency``."""
@@ -286,6 +286,8 @@ async def test_worker_keeps_running_after_processing(
         if recorder.values:
             break
         await asyncio.sleep(0.01)
+    # Let the worker finish the job and loop back to polling.
+    await asyncio.sleep(0.05)
     task.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await task

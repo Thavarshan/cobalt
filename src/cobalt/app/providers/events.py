@@ -1,4 +1,10 @@
-"""Domain event service provider."""
+"""Domain event service provider.
+
+This module implements the domain event service provider.
+"""
+
+# Dishka overloads are partially unknown under strict mode.
+# pyright: reportUnknownVariableType=false
 
 from dishka import Provider, Scope, provide
 
@@ -22,7 +28,10 @@ from cobalt.app.listeners import (
 
 
 class EventServiceProvider(Provider):
-    """Wire domain events to their listeners."""
+    """Wire domain events to their listeners.
+
+    This class wires domain events to their listeners.
+    """
 
     send_welcome_email = provide(SendWelcomeEmail, scope=Scope.REQUEST)
     send_account_updated_email = provide(
@@ -47,7 +56,19 @@ class EventServiceProvider(Provider):
         broadcast: BroadcastUserEvent,
         log: LogUserEvent,
     ) -> EventDispatcher:
-        """Provide the dispatcher with the default listener map."""
+        """Provide the dispatcher with the default listener map.
+
+        Args:
+            welcome: Send welcome email supplied by the caller.
+            updated: Send account updated email supplied by the caller.
+            deleted: Send account deleted email supplied by the caller.
+            notify: Notify account change supplied by the caller.
+            broadcast: Broadcast user event supplied by the caller.
+            log: Log user event supplied by the caller.
+
+        Returns:
+            The dispatcher with the default listener map.
+        """
         return SyncEventDispatcher(
             {
                 UserRegistered: [welcome, notify, broadcast, log],

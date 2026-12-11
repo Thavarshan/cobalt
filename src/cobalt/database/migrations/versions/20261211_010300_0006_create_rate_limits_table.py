@@ -22,7 +22,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Create the ``rate_limits`` table."""
+    """Create the ``rate_limits`` table.
+
+    The ``rate_limits`` table is created.
+    """
     op.create_table(
         "rate_limits",
         sa.Column("key", sa.String(length=255), primary_key=True),
@@ -36,5 +39,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the ``rate_limits`` table."""
+    """Drop the ``rate_limits`` table.
+
+    The ``rate_limits`` table is dropped.
+    """
     op.drop_table("rate_limits")

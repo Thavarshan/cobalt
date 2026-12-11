@@ -1,4 +1,7 @@
-"""Authentication result value object."""
+"""Authentication result value object.
+
+This module implements the authentication result value object.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +14,13 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class AuthResult:
-    """A user paired with a freshly issued access token."""
+    """A user paired with a freshly issued access token.
+
+    Attributes:
+        user: User record.
+        token: Bearer token to verify.
+        expires_in: Expires in.
+    """
 
     user: User
     token: str

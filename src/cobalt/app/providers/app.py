@@ -1,4 +1,10 @@
-"""Application service provider."""
+"""Application service provider.
+
+This module implements the application service provider.
+"""
+
+# Dishka overloads are partially unknown under strict mode.
+# pyright: reportUnknownVariableType=false
 
 from dishka import Provider, Scope, provide
 
@@ -18,16 +24,27 @@ from cobalt.config import Config, load_config
 
 
 class AppServiceProvider(Provider):
-    """Binds configuration, repositories, services and actions."""
+    """Binds configuration, repositories, services and actions.
+
+    The configuration, repositories, services and actions is bound.
+    """
 
     @provide(scope=Scope.APP)
     def config(self) -> Config:
-        """Provide the loaded YAML configuration repository."""
+        """Provide the loaded YAML configuration repository.
+
+        Returns:
+            The loaded YAML configuration repository.
+        """
         return load_config()
 
     @provide(scope=Scope.APP)
     def hasher(self) -> Hasher:
-        """Provide the configured password hasher."""
+        """Provide the configured password hasher.
+
+        Returns:
+            The configured password hasher.
+        """
         return BcryptHasher()
 
     sql_user_repository = provide(SqlUserRepository, scope=Scope.REQUEST)
@@ -37,7 +54,14 @@ class AppServiceProvider(Provider):
         self,
         repository: SqlUserRepository,
     ) -> UserRepository:
-        """Expose the SQL repository through its contract."""
+        """Expose the SQL repository through its contract.
+
+        Args:
+            repository: Repository dependency.
+
+        Returns:
+            The SQL repository through its contract.
+        """
         return repository
 
     user_service = provide(UserService, scope=Scope.REQUEST)
@@ -45,7 +69,14 @@ class AppServiceProvider(Provider):
 
     @provide(scope=Scope.REQUEST)
     def user_manager(self, service: UserService) -> UserManager:
-        """Expose the user service through its contract."""
+        """Expose the user service through its contract.
+
+        Args:
+            service: User service supplied by the caller.
+
+        Returns:
+            The user service through its contract.
+        """
         return service
 
     update_user_action = provide(UpdateUserAction, scope=Scope.REQUEST)

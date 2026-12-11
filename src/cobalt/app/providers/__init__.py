@@ -1,4 +1,7 @@
-"""Service providers."""
+"""Service providers.
+
+This module implements the service providers.
+"""
 
 from cobalt.app.providers.ai import AiServiceProvider
 from cobalt.app.providers.app import AppServiceProvider

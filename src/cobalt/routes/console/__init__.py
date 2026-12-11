@@ -35,7 +35,10 @@ async def _container() -> AsyncGenerator[AsyncContainer, None]:
 
 
 def about() -> None:
-    """Print basic application information."""
+    """Print basic application information.
+
+    The configured application name and environment are printed.
+    """
     config = load_config()
     name = config.get("app.name", "Cobalt")
     environment = config.get("app.env", "local")
@@ -43,7 +46,10 @@ def about() -> None:
 
 
 def key_generate() -> None:
-    """Generate and store a new application key."""
+    """Generate and store a new application key.
+
+    The and store a new application key is generated.
+    """
     write_app_key(
         ENV_FILE,
         generate_key(),
@@ -53,21 +59,30 @@ def key_generate() -> None:
 
 
 def migrate() -> None:
-    """Run all pending database migrations."""
+    """Run all pending database migrations.
+
+    The all pending database migrations is run.
+    """
     from alembic import command
 
     command.upgrade(_alembic_config(), "head")
 
 
 def migrate_rollback() -> None:
-    """Roll back the most recent database migration."""
+    """Roll back the most recent database migration.
+
+    The most recent database migration is rolled back.
+    """
     from alembic import command
 
     command.downgrade(_alembic_config(), "-1")
 
 
 def seed() -> None:
-    """Seed the database with records."""
+    """Seed the database with records.
+
+    The database with records is seeded.
+    """
     asyncio.run(_seed())
     print("Database seeding completed successfully.")
 
@@ -94,7 +109,13 @@ def queue_work(
     concurrency: int | None = None,
     once: bool = False,
 ) -> None:
-    """Run the queue worker until interrupted or once."""
+    """Run the queue worker until interrupted or once.
+
+    Args:
+        queue: Name of the queue.
+        concurrency: Maximum number of concurrent executions.
+        once: Whether to process a single item before returning.
+    """
     asyncio.run(
         _queue_work(
             queue=queue,
@@ -123,7 +144,10 @@ async def _queue_work(
 
 
 def queue_status() -> None:
-    """Print the number of waiting jobs."""
+    """Print the number of waiting jobs.
+
+    The number of waiting jobs is printed.
+    """
     asyncio.run(_queue_status())
 
 
@@ -138,7 +162,10 @@ async def _queue_status() -> None:
 
 
 def queue_clear() -> None:
-    """Remove every waiting job."""
+    """Remove every waiting job.
+
+    Every waiting job is removed.
+    """
     asyncio.run(_queue_clear())
 
 

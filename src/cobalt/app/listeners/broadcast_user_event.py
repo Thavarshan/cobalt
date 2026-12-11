@@ -1,4 +1,7 @@
-"""User event broadcaster."""
+"""User event broadcaster.
+
+This module implements the user event broadcaster.
+"""
 
 from __future__ import annotations
 
@@ -17,14 +20,26 @@ if TYPE_CHECKING:
 
 
 class BroadcastUserEvent(EventListener):
-    """Broadcast user lifecycle events to the ``users`` channel."""
+    """Broadcast user lifecycle events to the ``users`` channel.
+
+    Attributes:
+        broadcaster: Event broadcaster.
+    """
 
     def __init__(self, broadcaster: Broadcaster) -> None:
-        """Store the broadcaster."""
+        """Store the broadcaster.
+
+        Args:
+            broadcaster: Event broadcaster.
+        """
         self.broadcaster = broadcaster
 
     async def handle(self, event: Event) -> None:
-        """Broadcast account lifecycle events."""
+        """Broadcast account lifecycle events.
+
+        Args:
+            event: Event being handled.
+        """
         if not isinstance(event, (UserRegistered, UserUpdated, UserDeleted)):
             return
         await self.broadcaster.broadcast("users", event)

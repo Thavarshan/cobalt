@@ -15,7 +15,14 @@ from cobalt.app.models.user import User
 
 
 def token_from_request(request: Request) -> str:
-    """Extract the bearer token from the ``Authorization`` header."""
+    """Extract the bearer token from the ``Authorization`` header.
+
+    Args:
+        request: Incoming HTTP request.
+
+    Returns:
+        The bearer token from the ``Authorization`` header.
+    """
     header = request.headers.get("authorization", "")
     scheme, _, token = header.partition(" ")
     if scheme.lower() != "bearer" or not token:
@@ -27,7 +34,15 @@ async def resolve_user(
     request: Request,
     auth: Authenticator,
 ) -> User:
-    """Resolve and cache the user authenticated for ``request``."""
+    """Resolve and cache the user authenticated for ``request``.
+
+    Args:
+        request: Incoming HTTP request.
+        auth: Authentication configuration.
+
+    Returns:
+        And cache the user authenticated for ``request``.
+    """
     cached = getattr(request.state, "user", None)
     if isinstance(cached, User):
         return cached
@@ -38,7 +53,11 @@ async def resolve_user(
 
 
 async def authenticate(request: Request) -> None:
-    """Require a valid bearer token for the current route."""
+    """Require a valid bearer token for the current route.
+
+    Args:
+        request: Incoming HTTP request.
+    """
     auth: Authenticator = await request.state.dishka_container.get(
         Authenticator,
     )

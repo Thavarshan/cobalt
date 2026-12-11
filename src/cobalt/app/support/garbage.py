@@ -18,8 +18,12 @@ if TYPE_CHECKING:
 
 
 def configure_garbage(config: Config) -> None:
-    """Tune thresholds and freeze startup objects from ``gc`` configuration."""
-    if not config.get_bool("gc.enabled", True):
+    """Tune thresholds and freeze startup objects from ``gc`` configuration.
+
+    Args:
+        config: Application configuration.
+    """
+    if not config.get_bool("gc.enabled", default=True):
         return
     tune_garbage(
         thresholds=(
@@ -28,12 +32,16 @@ def configure_garbage(config: Config) -> None:
             config.get_int("gc.threshold2", 10),
         ),
     )
-    if config.get_bool("gc.freeze_on_start", True):
+    if config.get_bool("gc.freeze_on_start", default=True):
         freeze_garbage()
 
 
 def tune_garbage(thresholds: tuple[int, int, int] = (700, 10, 10)) -> None:
-    """Set the generational collection thresholds."""
+    """Set the generational collection thresholds.
+
+    Args:
+        thresholds: Generational collection thresholds.
+    """
     gc.set_threshold(*thresholds)
 
 
@@ -47,10 +55,24 @@ def freeze_garbage() -> None:
 
 
 def collect_garbage(generation: int = 2) -> int:
-    """Run a collection and return the number of objects collected."""
+    """Run a collection and return the number of objects collected.
+
+    Args:
+        generation: Generation.
+
+    Returns:
+        A collection and return the number of objects collected.
+    """
     return gc.collect(generation)
 
 
 async def collect_garbage_async(generation: int = 2) -> int:
-    """Run a collection off the event loop and return its count."""
+    """Run a collection off the event loop and return its count.
+
+    Args:
+        generation: Generation.
+
+    Returns:
+        A collection off the event loop and return its count.
+    """
     return await asyncio.to_thread(collect_garbage, generation)

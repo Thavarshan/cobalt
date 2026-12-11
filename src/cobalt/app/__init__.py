@@ -1,1 +1,4 @@
-"""Application layer for Cobalt."""
+"""Application layer for Cobalt.
+
+This module implements the application layer for Cobalt.
+"""

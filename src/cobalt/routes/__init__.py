@@ -22,7 +22,15 @@ if TYPE_CHECKING:
 
 
 class RouteRegistration:
-    """A registered route that accepts per-route middleware."""
+    """A registered route that accepts per-route middleware.
+
+    Attributes:
+        _router: API router registration.
+        _path: Path to resolve.
+        _endpoint: Callable supplied by the caller.
+        _method: HTTP method.
+        _options: Additional options passed through to the framework.
+    """
 
     def __init__(
         self,
@@ -32,7 +40,15 @@ class RouteRegistration:
         method: str,
         options: dict[str, Any],
     ) -> None:
-        """Store the route definition and register it on ``router``."""
+        """Store the route definition and register it on ``router``.
+
+        Args:
+            router: API router registration.
+            path: Path to resolve.
+            endpoint: Callable supplied by the caller.
+            method: HTTP method.
+            options: Additional options passed through to the framework.
+        """
         self._router = router
         self._path = path
         self._endpoint = endpoint
@@ -43,7 +59,14 @@ class RouteRegistration:
         self._register()
 
     def middleware(self, *middleware: Any) -> RouteRegistration:
-        """Attach per-route middleware dependencies to this route."""
+        """Attach per-route middleware dependencies to this route.
+
+        Args:
+            middleware: Middleware classes to register.
+
+        Returns:
+            Per-route middleware dependencies to this route.
+        """
         self._dependencies.extend(middleware)
         self._register()
         return self
@@ -68,10 +91,18 @@ class RouteRegistration:
 
 
 class Route:
-    """Register controller actions on an ``APIRouter``."""
+    """Register controller actions on an ``APIRouter``.
+
+    Attributes:
+        _router: API router registration.
+    """
 
     def __init__(self, router: APIRouter) -> None:
-        """Store the router that routes are registered on."""
+        """Store the router that routes are registered on.
+
+        Args:
+            router: API router registration.
+        """
         self._router = router
 
     def get(
@@ -80,7 +111,16 @@ class Route:
         action: ControllerAction,
         **options: Any,
     ) -> RouteRegistration:
-        """Register a ``GET`` route for a controller action."""
+        """Register a ``GET`` route for a controller action.
+
+        Args:
+            path: Path to resolve.
+            action: Action to perform.
+            options: Additional options passed through to the framework.
+
+        Returns:
+            A ``GET`` route for a controller action.
+        """
         return self._add("GET", path, action, **options)
 
     def post(
@@ -89,7 +129,16 @@ class Route:
         action: ControllerAction,
         **options: Any,
     ) -> RouteRegistration:
-        """Register a ``POST`` route for a controller action."""
+        """Register a ``POST`` route for a controller action.
+
+        Args:
+            path: Path to resolve.
+            action: Action to perform.
+            options: Additional options passed through to the framework.
+
+        Returns:
+            A ``POST`` route for a controller action.
+        """
         return self._add("POST", path, action, **options)
 
     def put(
@@ -98,7 +147,16 @@ class Route:
         action: ControllerAction,
         **options: Any,
     ) -> RouteRegistration:
-        """Register a ``PUT`` route for a controller action."""
+        """Register a ``PUT`` route for a controller action.
+
+        Args:
+            path: Path to resolve.
+            action: Action to perform.
+            options: Additional options passed through to the framework.
+
+        Returns:
+            A ``PUT`` route for a controller action.
+        """
         return self._add("PUT", path, action, **options)
 
     def patch(
@@ -107,7 +165,16 @@ class Route:
         action: ControllerAction,
         **options: Any,
     ) -> RouteRegistration:
-        """Register a ``PATCH`` route for a controller action."""
+        """Register a ``PATCH`` route for a controller action.
+
+        Args:
+            path: Path to resolve.
+            action: Action to perform.
+            options: Additional options passed through to the framework.
+
+        Returns:
+            A ``PATCH`` route for a controller action.
+        """
         return self._add("PATCH", path, action, **options)
 
     def delete(
@@ -116,7 +183,16 @@ class Route:
         action: ControllerAction,
         **options: Any,
     ) -> RouteRegistration:
-        """Register a ``DELETE`` route for a controller action."""
+        """Register a ``DELETE`` route for a controller action.
+
+        Args:
+            path: Path to resolve.
+            action: Action to perform.
+            options: Additional options passed through to the framework.
+
+        Returns:
+            A ``DELETE`` route for a controller action.
+        """
         return self._add("DELETE", path, action, **options)
 
     def _add(
@@ -138,7 +214,11 @@ class Route:
 
 
 def api_router() -> APIRouter:
-    """Build the versioned API router under ``/v1``."""
+    """Build the versioned API router under ``/v1``.
+
+    Returns:
+        The versioned API router under ``/v1``.
+    """
     from cobalt.routes.api.v1 import router as v1_router
 
     router = APIRouter()

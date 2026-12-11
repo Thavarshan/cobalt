@@ -1,4 +1,7 @@
-"""Logging notifier."""
+"""Logging notifier.
+
+This module implements the logging notifier.
+"""
 
 from __future__ import annotations
 
@@ -15,10 +18,17 @@ logger = structlog.get_logger(__name__)
 
 
 class LogNotifier(Notifier):
-    """Write notifications to the application log."""
+    """Write notifications to the application log.
+
+    This class writes notifications to the application log.
+    """
 
     async def notify(self, notification: Notification) -> None:
-        """Log ``notification`` instead of delivering it externally."""
+        """Log ``notification`` instead of delivering it externally.
+
+        Args:
+            notification: Notification supplied by the caller.
+        """
         logger.info(
             "notification_sent",
             recipient=notification.recipient,

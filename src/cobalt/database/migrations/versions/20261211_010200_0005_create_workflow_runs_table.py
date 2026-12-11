@@ -22,7 +22,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Create the ``workflow_runs`` table."""
+    """Create the ``workflow_runs`` table.
+
+    The ``workflow_runs`` table is created.
+    """
     op.create_table(
         "workflow_runs",
         sa.Column("id", sa.Uuid(), primary_key=True),
@@ -53,6 +56,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the ``workflow_runs`` table."""
+    """Drop the ``workflow_runs`` table.
+
+    The ``workflow_runs`` table is dropped.
+    """
     op.drop_index("ix_workflow_runs_user_id", table_name="workflow_runs")
     op.drop_table("workflow_runs")

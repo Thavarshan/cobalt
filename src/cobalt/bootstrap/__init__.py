@@ -21,7 +21,14 @@ if TYPE_CHECKING:
 
 
 def create_container(*providers: Provider) -> AsyncContainer:
-    """Build the application's Dishka container."""
+    """Build the application's Dishka container.
+
+    Args:
+        providers: Provider instances to register.
+
+    Returns:
+        The application's Dishka container.
+    """
     LoggingServiceProvider.configure(load_config())
     return make_async_container(
         *(provider() for provider in PROVIDERS),

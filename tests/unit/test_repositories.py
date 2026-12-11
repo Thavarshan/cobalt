@@ -150,11 +150,15 @@ async def test_transaction_rolls_back_on_error(
     """Discard writes made inside a failed transaction block."""
     repository = SqlUserRepository(session)
 
-    with pytest.raises(RuntimeError, match="boom"):
+    async def act() -> None:
+        """Add a user inside a transaction, then fail."""
         async with repository.transaction():
             await repository.add(
                 User(name="Ada", email="ada@example.com", password="hash"),
             )
             raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        await act()
 
     assert await repository.find_by_email("ada@example.com") is None
