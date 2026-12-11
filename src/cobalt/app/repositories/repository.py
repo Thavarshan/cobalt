@@ -18,9 +18,9 @@ if TYPE_CHECKING:
 class Repository[ModelT]:
     """Generic data-access helpers built on SQLAlchemy.
 
-    Methods flush to the session; the request-scoped session owns the
-    outer transaction (commit/rollback there), and :meth:`transaction`
-    provides explicit blocks for multi-write operations.
+    Write methods (:meth:`add`, :meth:`save`, :meth:`delete`) each run in
+    a transaction via :meth:`transaction`; reads participate in the
+    caller's transaction (the request-scoped session).
     """
 
     model: type[ModelT]
@@ -64,15 +64,19 @@ class Repository[ModelT]:
 
     async def add(self, instance: ModelT) -> ModelT:
         """Stage ``instance`` for insertion and flush its generated values."""
-        return await self.save(instance)
+        async with self.transaction():
+            return await self.save(instance)
 
     async def save(self, instance: ModelT) -> ModelT:
         """Stage ``instance`` for persistence and flush its changes."""
-        self.session.add(instance)
-        await self.session.flush()
+        async with self.transaction():
+            self.session.add(instance)
+            await self.session.flush()
+        await self.session.refresh(instance)
         return instance
 
     async def delete(self, instance: ModelT) -> None:
         """Stage ``instance`` for deletion and flush the change."""
-        await self.session.delete(instance)
-        await self.session.flush()
+        async with self.transaction():
+            await self.session.delete(instance)
+            await self.session.flush()

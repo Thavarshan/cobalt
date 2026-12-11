@@ -387,8 +387,9 @@ seeders (`src/cobalt/database/seeders/`) populate the database. The
 `UserFactory` and `UserSeeder` are wired to the `User` model and resolved
 from the container.
 
-Repositories expose Laravel-style transactions as an async context manager
-for multi-write operations. Writes commit on success and roll back on error;
+Write methods (`add`/`save`/`delete`) run in a transaction by default.
+Repositories also expose Laravel-style transactions as an async context
+manager for multi-write operations. Writes commit on success and roll back on error;
 nested blocks use a SAVEPOINT, like Laravel's `DB::transaction`:
 
 ```python
