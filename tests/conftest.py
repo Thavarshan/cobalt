@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import StaticPool
 
-from cobalt.app.exceptions.handlers import default_exception_handlers
+from cobalt.app.exceptions.error_handler import default_exception_handlers
 from cobalt.app.http.middleware import default_middleware
 from cobalt.app.models import User  # noqa: F401 - registers the model
 from cobalt.bootstrap.app import Application
@@ -101,7 +101,7 @@ async def application(engine: AsyncEngine) -> AsyncIterator[FastAPI]:
     """Build the application against the test database."""
     app = (
         Application.configure()
-        .with_routing(api=api_router(), health="/up")
+        .with_routing(api=api_router(), health=("/health", "/up"))
         .with_middleware(*default_middleware())
         .with_exceptions(default_exception_handlers())
         .with_providers(TestDatabaseProvider(engine))

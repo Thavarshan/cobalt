@@ -49,7 +49,7 @@ async def test_protected_api_requires_authentication(
     client: httpx.AsyncClient,
 ) -> None:
     """Protect paths under the configured auth prefix."""
-    response = await client.get("/api/v1/users")
+    response = await client.get("/v1/users")
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"

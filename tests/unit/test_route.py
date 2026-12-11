@@ -1,4 +1,4 @@
-"""Tests for Laravel-style route registration."""
+"""Tests for route registration."""
 
 from typing import Any
 

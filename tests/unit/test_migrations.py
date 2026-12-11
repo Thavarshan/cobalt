@@ -22,6 +22,9 @@ MIGRATION_MODULE = (
     "cobalt.database.migrations.versions."
     "20260101_000000_0001_create_users_table"
 )
+JOBS_MIGRATION_MODULE = (
+    "cobalt.database.migrations.versions.20261211_000000_0002_create_jobs_table"
+)
 
 
 class FakeTransaction:
@@ -208,3 +211,24 @@ def test_initial_migration_creates_and_drops_users() -> None:
         "drop_table",
     ]
     assert operation.calls[0][1] == "users"
+
+
+def test_jobs_migration_creates_and_drops_jobs() -> None:
+    """Create the jobs table on upgrade and drop it on downgrade."""
+    module = importlib.import_module(JOBS_MIGRATION_MODULE)
+    operation = FakeOp()
+    setattr(module, "op", operation)  # noqa: B010 - keep mypy happy
+
+    module.upgrade()
+    module.downgrade()
+
+    names = [call[0] for call in operation.calls]
+    assert names == [
+        "create_table",
+        "create_index",
+        "create_index",
+        "drop_index",
+        "drop_index",
+        "drop_table",
+    ]
+    assert operation.calls[0][1] == "jobs"

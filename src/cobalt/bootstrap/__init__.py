@@ -1,8 +1,8 @@
 """Application bootstrap.
 
-The container factory lives here, like Laravel's framework container,
-while ``bootstrap/app.py`` and ``bootstrap/providers.py`` mirror the
-Laravel bootstrap files of the same name.
+The container factory lives here so every entry point shares one
+composition root, while ``bootstrap/app.py`` and
+``bootstrap/providers.py`` keep startup concerns separate.
 """
 
 from __future__ import annotations

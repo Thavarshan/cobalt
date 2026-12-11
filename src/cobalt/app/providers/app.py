@@ -2,7 +2,6 @@
 
 from dishka import Provider, Scope, provide
 
-from cobalt.app.actions.create_user import CreateUserAction
 from cobalt.app.actions.delete_user import DeleteUserAction
 from cobalt.app.actions.login import LoginUserAction
 from cobalt.app.actions.register_user import RegisterUserAction
@@ -11,6 +10,7 @@ from cobalt.app.contracts.hasher import Hasher
 from cobalt.app.contracts.user_manager import UserManager
 from cobalt.app.contracts.user_repository import UserRepository
 from cobalt.app.repositories.user import SqlUserRepository
+from cobalt.app.services.model_catalog import ModelCatalog
 from cobalt.app.services.user import UserService
 from cobalt.app.support.hashing import BcryptHasher
 from cobalt.config import Config, load_config
@@ -40,13 +40,13 @@ class AppServiceProvider(Provider):
         return repository
 
     user_service = provide(UserService, scope=Scope.REQUEST)
+    model_catalog = provide(ModelCatalog, scope=Scope.APP)
 
     @provide(scope=Scope.REQUEST)
     def user_manager(self, service: UserService) -> UserManager:
         """Expose the user service through its contract."""
         return service
 
-    create_user_action = provide(CreateUserAction, scope=Scope.REQUEST)
     update_user_action = provide(UpdateUserAction, scope=Scope.REQUEST)
     delete_user_action = provide(DeleteUserAction, scope=Scope.REQUEST)
     register_user_action = provide(RegisterUserAction, scope=Scope.REQUEST)

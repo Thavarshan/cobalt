@@ -4,7 +4,7 @@ from cobalt.config import Config, config, load_config
 
 
 def test_config_get_supports_dot_notation() -> None:
-    """Read nested values with Laravel-style dot notation."""
+    """Read nested values with dot notation."""
     settings = Config({"app": {"name": "Cobalt"}})
 
     assert settings.get("app.name") == "Cobalt"

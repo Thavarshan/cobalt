@@ -1,27 +1,26 @@
-"""Tests for HTTP exception rendering."""
+"""Tests for centralized exception handling."""
 
 import json
 from typing import Any, cast
 
-from fastapi import HTTPException
+import pytest
+import structlog
 from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException
 from starlette.requests import Request
 
 from cobalt.app.exceptions import (
+    ApplicationError,
     AuthenticationError,
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
+    InvalidTokenError,
     UserNotFoundError,
 )
-from cobalt.app.exceptions.handlers import (
+from cobalt.app.exceptions.error_handler import (
+    ErrorHandler,
+    default_error_handler,
     default_exception_handlers,
-    render_authentication_error,
-    render_email_taken,
-    render_http_exception,
-    render_invalid_credentials,
-    render_unhandled,
-    render_user_not_found,
-    render_validation_error,
 )
 
 
@@ -43,8 +42,8 @@ def body(response: Any) -> dict[str, Any]:
     return cast("dict[str, Any]", json.loads(response.body))
 
 
-async def test_render_validation_error() -> None:
-    """Group validation errors by field."""
+async def test_validation_error_groups_fields() -> None:
+    """Group validation errors by field and use the error envelope."""
     error = RequestValidationError(
         [
             {
@@ -55,87 +54,139 @@ async def test_render_validation_error() -> None:
         ],
     )
 
-    response = await render_validation_error(make_request(), error)
+    response = await ErrorHandler().handle(make_request(), error)
 
     assert response.status_code == 422
     assert body(response) == {
-        "message": "The given data was invalid.",
+        "code": "validation_error",
+        "message": "The request payload is invalid.",
         "errors": {"email": ["Invalid email"]},
     }
 
 
-async def test_render_http_exception() -> None:
+async def test_validation_error_falls_back_to_body() -> None:
+    """Fall back to a body field and default message when missing."""
+    error = RequestValidationError([{"loc": ("body",)}])
+
+    response = await ErrorHandler().handle(make_request(), error)
+
+    assert body(response)["errors"] == {"body": ["Invalid value."]}
+
+
+async def test_http_exception_uses_status_and_detail() -> None:
     """Render an HTTP exception with its status and detail."""
-    response = await render_http_exception(
+    response = await ErrorHandler().handle(
         make_request(),
         HTTPException(status_code=403, detail="Forbidden"),
     )
 
     assert response.status_code == 403
-    assert body(response) == {"message": "Forbidden"}
+    assert body(response) == {
+        "code": "http_error",
+        "message": "Forbidden",
+    }
 
 
-async def test_render_user_not_found() -> None:
-    """Render a missing user as a 404 response."""
-    response = await render_user_not_found(
-        make_request(),
-        UserNotFoundError(3),
-    )
+@pytest.mark.parametrize(
+    ("error", "status", "code"),
+    [
+        (ApplicationError(), 500, "application_error"),
+        (UserNotFoundError(3), 404, "user_not_found"),
+        (
+            EmailAlreadyRegisteredError("ada@example.com"),
+            422,
+            "email_already_registered",
+        ),
+        (AuthenticationError(), 401, "unauthenticated"),
+        (InvalidTokenError(), 401, "unauthenticated"),
+        (InvalidCredentialsError(), 422, "invalid_credentials"),
+    ],
+)
+async def test_application_errors_carry_rendering_metadata(
+    error: ApplicationError,
+    status: int,
+    code: str,
+) -> None:
+    """Render application errors from metadata on the exception class."""
+    response = await ErrorHandler().handle(make_request(), error)
 
-    assert response.status_code == 404
-    assert body(response) == {"message": "User 3 not found."}
+    assert response.status_code == status
+    assert body(response)["code"] == code
+    assert body(response)["message"] == str(error)
 
 
-async def test_render_email_taken() -> None:
-    """Render a duplicate email as a 422 response."""
-    response = await render_email_taken(
-        make_request(),
-        EmailAlreadyRegisteredError("ada@example.com"),
-    )
-
-    assert response.status_code == 422
-
-
-async def test_render_authentication_error() -> None:
-    """Render an authentication failure with a challenge header."""
-    response = await render_authentication_error(
+async def test_authentication_error_adds_challenge_header() -> None:
+    """Add the bearer challenge to authentication failures."""
+    response = await ErrorHandler().handle(
         make_request(),
         AuthenticationError(),
     )
 
-    assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
-    assert body(response) == {"message": "Unauthenticated."}
 
 
-async def test_render_invalid_credentials() -> None:
-    """Render failed credentials as a Laravel-shaped 422 response."""
-    response = await render_invalid_credentials(
+async def test_invalid_credentials_include_field_errors() -> None:
+    """Expose invalid credentials as an email field error."""
+    response = await ErrorHandler().handle(
         make_request(),
         InvalidCredentialsError(),
     )
 
-    assert response.status_code == 422
     payload = body(response)
-    assert payload["message"] == ("These credentials do not match our records.")
-    assert "email" in payload["errors"]
+    assert payload["errors"] == {
+        "email": ["These credentials do not match our records."],
+    }
 
 
-async def test_render_unhandled() -> None:
-    """Render unexpected errors as a 500 response."""
-    response = await render_unhandled(make_request(), RuntimeError("boom"))
+async def test_unhandled_error_is_hidden_and_logged() -> None:
+    """Hide internal details and log unexpected failures."""
+    error = RuntimeError("database password leaked")
+
+    with structlog.testing.capture_logs() as logs:
+        response = await ErrorHandler().handle(
+            make_request("/boom"),
+            error,
+        )
 
     assert response.status_code == 500
-    assert body(response) == {"message": "Server Error"}
+    assert body(response) == {
+        "code": "server_error",
+        "message": "Internal server error.",
+    }
+    assert logs[0]["event"] == "request_failed"
+    assert logs[0]["log_level"] == "error"
+    assert logs[0]["method"] == "GET"
+    assert logs[0]["path"] == "/boom"
+    assert logs[0]["status"] == 500
+    assert logs[0]["code"] == "server_error"
+    assert logs[0]["error"] == "RuntimeError"
+    assert logs[0]["exc_info"] is error
 
 
-def test_default_exception_handlers_cover_domain_errors() -> None:
-    """Register a handler for every domain exception."""
+async def test_client_error_is_logged_as_warning() -> None:
+    """Log expected client failures at warning level."""
+    with structlog.testing.capture_logs() as logs:
+        await ErrorHandler().handle(
+            make_request("/missing"),
+            UserNotFoundError(9),
+        )
+
+    assert logs[0]["event"] == "request_rejected"
+    assert logs[0]["log_level"] == "warning"
+    assert logs[0]["status"] == 404
+    assert logs[0]["code"] == "user_not_found"
+
+
+def test_default_handlers_use_the_central_error_handler() -> None:
+    """Route every registered exception through the same renderer."""
     handlers = default_exception_handlers()
 
-    assert handlers[RequestValidationError] is render_validation_error
-    assert handlers[HTTPException] is render_http_exception
-    assert handlers[UserNotFoundError] is render_user_not_found
-    assert handlers[EmailAlreadyRegisteredError] is render_email_taken
-    assert handlers[AuthenticationError] is render_authentication_error
-    assert handlers[InvalidCredentialsError] is render_invalid_credentials
+    assert set(handlers) == {
+        RequestValidationError,
+        HTTPException,
+        ApplicationError,
+        Exception,
+    }
+    assert all(
+        handler == default_error_handler.handle for handler in handlers.values()
+    )

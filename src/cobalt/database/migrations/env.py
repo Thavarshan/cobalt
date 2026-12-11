@@ -14,7 +14,7 @@ from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from cobalt.app.models import User  # noqa: F401 - registers the model
+from cobalt.app.models import JobRecord, User  # noqa: F401 - registers models
 from cobalt.config import load_config
 from cobalt.database import Base, build_database_url
 

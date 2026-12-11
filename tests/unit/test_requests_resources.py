@@ -6,7 +6,6 @@ import pytest
 from pydantic import ValidationError
 
 from cobalt.app.auth.result import AuthResult
-from cobalt.app.http.requests.delete_user import DeleteUserRequest
 from cobalt.app.http.requests.login_user import LoginUserRequest
 from cobalt.app.http.requests.store_user import StoreUserRequest
 from cobalt.app.http.requests.update_user import UpdateUserRequest
@@ -60,13 +59,6 @@ def test_login_user_request() -> None:
     )
 
     assert request.email == "ada@example.com"
-
-
-def test_delete_user_request_requires_positive_id() -> None:
-    """Require a positive identifier."""
-    assert DeleteUserRequest(id=1).id == 1
-    with pytest.raises(ValidationError):
-        DeleteUserRequest(id=0)
 
 
 def test_user_resource_from_model() -> None:

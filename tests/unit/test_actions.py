@@ -2,7 +2,6 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cobalt.app.actions.create_user import CreateUserAction
 from cobalt.app.actions.delete_user import DeleteUserAction
 from cobalt.app.actions.login import LoginUserAction
 from cobalt.app.actions.register_user import RegisterUserAction
@@ -16,24 +15,6 @@ from tests.unit.fakes import (
     build_auth_service,
     build_user_service,
 )
-
-
-async def test_create_user_action(
-    session: AsyncSession,
-    dispatcher: RecordingDispatcher,
-) -> None:
-    """Create a user from a validated request."""
-    action = CreateUserAction(build_user_service(session, dispatcher))
-
-    user = await action.execute(
-        StoreUserRequest(
-            name="Ada",
-            email="ada@example.com",
-            password="password123",
-        ),
-    )
-
-    assert user.email == "ada@example.com"
 
 
 async def test_update_user_action(

@@ -70,6 +70,35 @@ def test_main_dispatches_command(
     assert calls == ["about"]
 
 
+def test_main_dispatches_queue_work(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Parse queue worker options and start the worker."""
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        entry,
+        "queue_work",
+        lambda **kwargs: calls.append(kwargs),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "cobalt",
+            "queue:work",
+            "--queue",
+            "mail",
+            "--concurrency",
+            "2",
+            "--once",
+        ],
+    )
+
+    main()
+
+    assert calls == [{"queue": "mail", "concurrency": 2, "once": True}]
+
+
 def test_main_prints_help_without_command(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],

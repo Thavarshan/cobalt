@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from fastapi import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
+
+from cobalt.app.exceptions.error_handler import default_error_handler
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -48,27 +50,29 @@ class ForceJsonMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         if not accepts_json(request.headers.get("accept")):
-            return JSONResponse(
-                status_code=406,
-                content={
-                    "message": (
+            return await default_error_handler.handle(
+                request,
+                HTTPException(
+                    status_code=406,
+                    detail=(
                         "Not Acceptable. Only application/json responses "
                         "are supported."
                     ),
-                },
+                ),
             )
 
         if self._has_body(request) and not is_json_content_type(
             request.headers.get("content-type", ""),
         ):
-            return JSONResponse(
-                status_code=415,
-                content={
-                    "message": (
+            return await default_error_handler.handle(
+                request,
+                HTTPException(
+                    status_code=415,
+                    detail=(
                         "Unsupported Media Type. Content-Type must be "
                         "application/json."
                     ),
-                },
+                ),
             )
 
         return await call_next(request)

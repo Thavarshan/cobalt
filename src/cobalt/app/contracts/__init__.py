@@ -5,6 +5,7 @@ from cobalt.app.contracts.broadcaster import Broadcaster
 from cobalt.app.contracts.event_dispatcher import EventDispatcher
 from cobalt.app.contracts.factory import Factory
 from cobalt.app.contracts.hasher import Hasher
+from cobalt.app.contracts.job_dispatcher import JobDispatcher
 from cobalt.app.contracts.listener import EventListener
 from cobalt.app.contracts.mailer import Mailer
 from cobalt.app.contracts.notifier import Notifier
@@ -21,6 +22,7 @@ __all__ = [
     "EventListener",
     "Factory",
     "Hasher",
+    "JobDispatcher",
     "Mailer",
     "Notifier",
     "Seeder",

@@ -1,8 +1,7 @@
 """Configuration loading.
 
 Every ``config/*.yaml`` file is loaded into a repository that supports
-dot-notation access, mirroring Laravel's ``config()`` helper. The YAML
-files remain the single source of truth.
+dot-notation access. The YAML files remain the single source of truth.
 """
 
 from __future__ import annotations
@@ -44,5 +43,5 @@ def load_config() -> Config:
 
 
 def config(key: str, default: Any = None) -> Any:
-    """Return a configuration value using Laravel-style dot notation."""
+    """Return a configuration value using dot notation."""
     return load_config().get(key, default)

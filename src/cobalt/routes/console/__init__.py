@@ -1,7 +1,6 @@
 """Console route definitions.
 
-Mirrors Laravel's ``routes/console.php``: named commands that the
-console entry point can dispatch.
+Named commands that the console entry point can dispatch.
 """
 
 from __future__ import annotations
@@ -67,9 +66,86 @@ def _alembic_config() -> AlembicConfig:
     return Config(str(PROJECT_ROOT / "alembic.ini"))
 
 
+def queue_work(
+    *,
+    queue: str | None = None,
+    concurrency: int | None = None,
+    once: bool = False,
+) -> None:
+    """Run the queue worker until interrupted or once."""
+    asyncio.run(
+        _queue_work(
+            queue=queue,
+            concurrency=concurrency,
+            once=once,
+        ),
+    )
+
+
+async def _queue_work(
+    *,
+    queue: str | None,
+    concurrency: int | None,
+    once: bool,
+) -> None:
+    """Resolve the worker from the container and process jobs."""
+    from cobalt.app.queue.worker import QueueWorker
+    from cobalt.bootstrap import create_container
+
+    container = create_container()
+    try:
+        worker = await container.get(QueueWorker)
+        await worker.work(
+            queue=queue,
+            concurrency=concurrency,
+            once=once,
+        )
+    finally:
+        await container.close()
+
+
+def queue_status() -> None:
+    """Print the number of waiting jobs."""
+    asyncio.run(_queue_status())
+
+
+async def _queue_status() -> None:
+    """Read the queue size from the container."""
+    from cobalt.app.queue.database_queue import DatabaseQueue
+    from cobalt.bootstrap import create_container
+
+    container = create_container()
+    try:
+        queue = await container.get(DatabaseQueue)
+        print(f"Pending jobs: {await queue.size()}")
+    finally:
+        await container.close()
+
+
+def queue_clear() -> None:
+    """Remove every waiting job."""
+    asyncio.run(_queue_clear())
+
+
+async def _queue_clear() -> None:
+    """Clear the queue from the container."""
+    from cobalt.app.queue.database_queue import DatabaseQueue
+    from cobalt.bootstrap import create_container
+
+    container = create_container()
+    try:
+        queue = await container.get(DatabaseQueue)
+        removed = await queue.clear()
+        print(f"Removed {removed} job(s).")
+    finally:
+        await container.close()
+
+
 COMMANDS = {
     "about": about,
     "migrate": migrate,
     "migrate:rollback": migrate_rollback,
     "db:seed": seed,
+    "queue:status": queue_status,
+    "queue:clear": queue_clear,
 }

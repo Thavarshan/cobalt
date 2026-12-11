@@ -4,27 +4,31 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cobalt.app.contracts.mailer import Mailer  # noqa: TC001 - Dishka reads it
+from cobalt.app.contracts.job_dispatcher import (  # noqa: TC001 - Dishka reads it
+    JobDispatcher,
+)
 from cobalt.app.events.user_deleted import UserDeleted
-from cobalt.app.mail.account_deleted import AccountDeletedMail
+from cobalt.app.jobs.send_account_deleted_email import (
+    SendAccountDeletedEmailJob,
+)
 
 if TYPE_CHECKING:
     from cobalt.app.events.event import Event
 
 
 class SendAccountDeletedEmail:
-    """Send an email when a user is deleted."""
+    """Queue an email when a user is deleted."""
 
-    def __init__(self, mailer: Mailer) -> None:
-        """Store the mailer."""
-        self.mailer = mailer
+    def __init__(self, jobs: JobDispatcher) -> None:
+        """Store the job dispatcher."""
+        self.jobs = jobs
 
     async def handle(self, event: Event) -> None:
-        """Send the account-deletion message."""
+        """Queue the account-deletion message."""
         if not isinstance(event, UserDeleted):
             return
-        await self.mailer.send(
-            AccountDeletedMail.for_user(
+        await self.jobs.dispatch(
+            SendAccountDeletedEmailJob(
                 name=event.name,
                 email=event.email,
             ),

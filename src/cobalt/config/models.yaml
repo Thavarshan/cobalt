@@ -1,0 +1,8 @@
+default: gpt-4o-mini
+catalog:
+  - id: gpt-4o-mini
+    name: GPT-4o mini
+    provider: openai
+  - id: gpt-4o
+    name: GPT-4o
+    provider: openai

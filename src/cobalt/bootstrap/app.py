@@ -1,7 +1,7 @@
 """Application bootstrap.
 
-Mirrors Laravel's ``bootstrap/app.php`` with a fluent builder:
-``Application.configure().withRouting(...).withMiddleware(...).create()``.
+Builds the ASGI application with a fluent interface:
+``Application.configure().with_routing(...).with_middleware(...).create()``.
 """
 
 from __future__ import annotations
@@ -12,14 +12,14 @@ from typing import TYPE_CHECKING, Any
 from dishka.integrations.fastapi import setup_dishka
 from fastapi import APIRouter, FastAPI
 
-from cobalt.app.exceptions.handlers import default_exception_handlers
+from cobalt.app.exceptions.error_handler import default_exception_handlers
 from cobalt.app.http.middleware import MiddlewareClass, default_middleware
 from cobalt.bootstrap import create_container
 from cobalt.config import Config, load_config
 from cobalt.routes import api_router
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Awaitable, Callable
+    from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 
     from dishka import AsyncContainer, Provider
     from fastapi import Request
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
 
 class Application:
-    """Laravel-style application bootstrapper."""
+    """Application bootstrapper."""
 
     def __init__(self, config: Config) -> None:
         """Create a builder for ``config``."""
@@ -41,7 +41,7 @@ class Application:
             ExceptionHandler,
         ] = {}
         self._routers: list[APIRouter] = []
-        self._health: str | None = None
+        self._health: list[str] = []
 
     @classmethod
     def configure(cls, config: Config | None = None) -> Application:
@@ -57,12 +57,17 @@ class Application:
         self,
         *,
         api: APIRouter | None = None,
-        health: str | None = "/health",
+        health: str | Sequence[str] | None = ("/health", "/up"),
     ) -> Application:
         """Register application routes."""
         if api is not None:
             self._routers.append(api)
-        self._health = health
+        if health is None:
+            self._health = []
+        elif isinstance(health, str):
+            self._health = [health]
+        else:
+            self._health = list(health)
         return self
 
     def with_middleware(
@@ -91,13 +96,14 @@ class Application:
         )
         for router in self._routers:
             app.include_router(router)
-        if self._health is not None:
-            app.add_api_route(
-                self._health,
-                health_check,
-                methods=["GET"],
-                tags=["health"],
-            )
+        if self._health:
+            for path in self._health:
+                app.add_api_route(
+                    path,
+                    health_check,
+                    methods=["GET"],
+                    tags=["health"],
+                )
         for middleware in self._middleware:
             app.add_middleware(middleware)
         for exception, handler in self._exception_handlers.items():
@@ -126,7 +132,7 @@ def create_app() -> FastAPI:
     """Create the ASGI application served by uvicorn."""
     return (
         Application.configure()
-        .with_routing(api=api_router(), health="/health")
+        .with_routing(api=api_router(), health=("/health", "/up"))
         .with_middleware(*default_middleware())
         .with_exceptions(default_exception_handlers())
         .create()

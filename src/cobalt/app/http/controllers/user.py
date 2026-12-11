@@ -2,13 +2,11 @@
 
 from dishka import FromDishka
 
-from cobalt.app.actions.create_user import CreateUserAction
 from cobalt.app.actions.delete_user import DeleteUserAction
 from cobalt.app.actions.update_user import UpdateUserAction
 from cobalt.app.contracts.user_manager import (
     UserManager,
 )
-from cobalt.app.http.requests.store_user import StoreUserRequest
 from cobalt.app.http.requests.update_user import UpdateUserRequest
 from cobalt.app.http.resources.user import UserResource
 from cobalt.app.http.resources.users import UsersResource
@@ -31,14 +29,6 @@ class UserController:
     ) -> UserResource:
         """Show a single user."""
         return UserResource.model_validate(await users.get(user_id))
-
-    async def store(
-        self,
-        request: StoreUserRequest,
-        action: FromDishka[CreateUserAction],
-    ) -> UserResource:
-        """Create a user."""
-        return UserResource.model_validate(await action.execute(request))
 
     async def update(
         self,

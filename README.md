@@ -12,7 +12,7 @@ An experimental high-throughput AI workflow engine.
 ```bash
 git clone <repository-url>
 cd cobalt
-uv sync
+make install
 ```
 
 ## Usage
@@ -20,18 +20,53 @@ uv sync
 Start the HTTP server:
 
 ```bash
-uv run cobalt serve
+make serve
 ```
 
 The application is then available at `http://127.0.0.1:8000`, with:
 
-- `GET /up` — health check
-- `POST /api/v1/register` — register and receive a JWT
-- `POST /api/v1/login` — authenticate and receive a JWT
-- `GET /api/v1/me` — current user (requires a token)
-- `POST /api/v1/logout` — end the request (requires a token)
-- `/api/v1/users` — user CRUD (requires a token)
+- `GET /health` and `GET /up` — health checks
+- `POST /v1/register` — register and receive a JWT
+- `POST /v1/login` — authenticate and receive a JWT
+- `GET /v1/me` — current user (requires a token)
+- `POST /v1/logout` — end the request (requires a token)
+- `GET /v1/models` — available AI models (requires a token)
+- `/v1/users` — list, show, update and delete users (requires a token)
 - `/docs` — OpenAPI documentation
+
+## Commands
+
+The `Makefile` is the entry point for running the application. Run `make` or
+`make help` to list every target.
+
+| Command                    | Description                                          |
+| -------------------------- | ---------------------------------------------------- |
+| `make install`             | Install development dependencies                     |
+| `make serve`               | Run the HTTP server                                  |
+| `make about`               | Show the application name and environment            |
+| `make test`                | Run the test suite                                   |
+| `make lint`                | Check code style and imports                         |
+| `make format`              | Fix code style and imports                           |
+| `make typecheck`           | Type-check the source and tests                      |
+| `make check`               | Run lint, formatting, types and tests                |
+| `make migrate`             | Run every pending database migration                 |
+| `make migrate-rollback`    | Roll back the latest migration                       |
+| `make migrate-current`     | Show the current migration                           |
+| `make migrate-history`     | Show the migration history                           |
+| `make migration`           | Create a migration (`NAME="add a table"`)            |
+| `make seed`                | Seed the database                                    |
+| `make queue-work`          | Run the queue worker                                 |
+| `make queue-status`        | Show the number of waiting jobs                      |
+| `make queue-clear`         | Remove every waiting job                             |
+| `make clean`               | Remove caches and build artifacts                    |
+
+Server and worker options are passed as variables or arguments:
+
+```bash
+make serve HOST=0.0.0.0 PORT=8080 RELOAD=1
+make queue-work ARGS="--once --queue mail --concurrency 8"
+make test ARGS="-k queue"
+```
 
 ## Authentication
 
@@ -39,7 +74,7 @@ Authentication uses stateless JSON Web Tokens. Register or log in to obtain
 a token:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/v1/register \
+curl -X POST http://127.0.0.1:8000/v1/register \
   -H 'Content-Type: application/json' \
   -d '{"name":"Ada","email":"ada@example.com","password":"password123"}'
 ```
@@ -47,12 +82,29 @@ curl -X POST http://127.0.0.1:8000/api/v1/register \
 Send the token as a bearer credential on protected routes:
 
 ```bash
-curl http://127.0.0.1:8000/api/v1/me \
+curl http://127.0.0.1:8000/v1/me \
   -H "Authorization: Bearer <token>"
 ```
 
 JWT settings live in `src/cobalt/config/auth.yaml` (`secret`, `algorithm`,
 `ttl`, `issuer`). Change the secret before deploying.
+
+## Email
+
+Transactional email is delivered through Resend and is plain text only.
+Configure the sender and API credentials in `src/cobalt/config/mail.yaml`:
+
+```yaml
+default: resend
+from: "Cobalt <noreply@example.com>"
+resend:
+  api_key: ""
+  base_url: https://api.resend.com
+```
+
+`RESEND_API_KEY` and `MAIL_FROM` override those values from the environment.
+When no API key is configured, delivery is skipped and a warning is logged.
+Delivery failures are logged without failing the originating request.
 
 ## Middleware
 
@@ -64,6 +116,28 @@ configured from `src/cobalt/config/http.yaml`:
 - `RequestLogMiddleware` — structured request logging.
 - `ForceJsonMiddleware` — rejects browser/HTML requests with `406` and non-JSON bodies with `415`.
 - `AuthenticateMiddleware` — enforces bearer authentication on configured protected prefixes, with public paths exempted.
+
+## Error handling
+
+Every exception passes through a single handler in
+`src/cobalt/app/exceptions/error_handler.py`, including validation failures,
+HTTP exceptions, domain errors and unexpected failures. Error responses use a
+consistent JSON envelope:
+
+```json
+{
+  "code": "validation_error",
+  "message": "The request payload is invalid.",
+  "errors": {
+    "email": ["Invalid email address."]
+  }
+}
+```
+
+Domain errors declare their own status, code and headers on the exception
+class, so adding a new error does not require a new handler. The same handler
+logs client failures as warnings and server failures as errors with a stack
+trace, including the request method, path and status.
 
 ## Events and listeners
 
@@ -79,9 +153,95 @@ events and the `EventServiceProvider` maps each event to its listeners:
 | `UserLoggedOut`     | log                                                 |
 
 Listeners are small single-purpose classes in `src/cobalt/app/listeners/`.
-They depend on the `Mailer`, `Notifier` and `Broadcaster` contracts, so the
-default log-based transports can be replaced without touching business logic.
-Add a listener by registering it in `EventServiceProvider.dispatcher()`.
+The account email listeners depend on the `JobDispatcher` contract and enqueue
+jobs rather than sending inline, so the request returns before any external
+delivery happens. Notification and broadcasting listeners depend on the
+`Notifier` and `Broadcaster` contracts, so the default transports can be
+replaced without touching business logic. Add a listener by registering it in
+`EventServiceProvider.dispatcher()`.
+
+## Queued jobs
+
+Jobs are classes in `src/cobalt/app/jobs/` that extend `Job` and implement an
+async `handle` method. Job data is stored as a validated payload, so jobs are
+durable across restarts and can run in a separate worker process.
+
+```python
+from cobalt.app.jobs import Job
+
+
+class ReindexDocuments(Job):
+    queue = "default"
+    tries = 3
+    backoff = (5, 30, 120)
+    timeout = 60
+
+    batch_id: int
+
+    async def handle(self, documents: DocumentService) -> None:
+        await documents.reindex(self.batch_id)
+```
+
+Queue a job by depending on the `JobDispatcher` contract:
+
+```python
+from cobalt.app.contracts import JobDispatcher
+
+
+class ReindexAction:
+    def __init__(self, jobs: JobDispatcher) -> None:
+        self.jobs = jobs
+
+    async def execute(self, batch_id: int) -> None:
+        await self.jobs.dispatch(ReindexDocuments(batch_id=batch_id))
+```
+
+Handlers may declare service dependencies in their signature. The worker
+resolves each annotation from a request-scoped container before calling the
+job, so handlers receive the same services as controllers and actions. Jobs
+are persisted in the `jobs` table and reserved atomically by workers.
+
+Run a worker:
+
+```bash
+make queue-work
+make queue-work ARGS="--once"
+make queue-work ARGS="--queue mail --concurrency 8"
+```
+
+Inspect or clear waiting jobs:
+
+```bash
+make queue-status
+make queue-clear
+```
+
+Worker concurrency is configurable in `src/cobalt/config/queue.yaml`
+(`concurrency`, `poll_interval`, `retry_after`). The worker also honours each
+job's `tries`, `backoff` and `timeout` settings. Failed jobs are released for
+another attempt until their tries are exhausted, then discarded.
+
+## Concurrency and parallelism
+
+The worker processes I/O-bound jobs concurrently with asyncio. For larger
+async fan-out inside a handler, use `concurrent_map`:
+
+```python
+from cobalt.app.support.concurrency import concurrent_map
+
+results = await concurrent_map(fetch_document, document_ids, limit=10)
+```
+
+For CPU-bound work, use `parallel_map`, which runs the function in separate
+processes:
+
+```python
+from cobalt.app.support.parallel import parallel_map
+
+scores = await parallel_map(score_document, documents, max_workers=4)
+```
+
+Both helpers hide their executor management and preserve input order.
 
 ## Contracts and concerns
 
@@ -96,9 +256,14 @@ implementations in the service providers:
 | `TokenService`    | `JwtService`          |
 | `Hasher`          | `BcryptHasher`        |
 | `EventDispatcher` | `SyncEventDispatcher` |
-| `Mailer`          | `LogMailer`           |
+| `JobDispatcher`   | `QueueDispatcher`     |
+| `Mailer`          | `ResendMailer`        |
 | `Notifier`        | `LogNotifier`         |
 | `Broadcaster`     | `LogBroadcaster`      |
+
+Transport contracts are bound by dedicated providers: `MailServiceProvider`,
+`NotificationServiceProvider` and `BroadcastingServiceProvider`. Event and
+listener wiring lives in `EventServiceProvider`.
 
 Reusable model and service behavior belongs in `src/cobalt/app/concerns/`:
 `HasTimestamps`, `Notifiable` and `DispatchesEvents`.
@@ -106,20 +271,20 @@ Reusable model and service behavior belongs in `src/cobalt/app/concerns/`:
 Print application information:
 
 ```bash
-uv run cobalt about
+make about
 ```
 
 Run database migrations:
 
 ```bash
-uv run cobalt migrate
-uv run cobalt migrate:rollback
+make migrate
+make migrate-rollback
 ```
 
 Seed the database:
 
 ```bash
-uv run cobalt db:seed
+make seed
 ```
 
 Migrations live in `src/cobalt/database/migrations/` and are executed with
@@ -128,7 +293,7 @@ read from `config/database.yaml`; set that to match your Postgres instance
 before migrating.
 
 ```bash
-uv run alembic revision --autogenerate -m "add a table"
+make migration NAME="add a table"
 ```
 
 Factories (`src/cobalt/database/factories/`) build model instances and
@@ -138,15 +303,15 @@ from the container.
 
 ## Structure
 
-The layout mirrors a Laravel application:
+The layout follows a layered application structure:
 
 | Path                                     | Purpose                                                  |
 | ---------------------------------------- | -------------------------------------------------------- |
-| `src/cobalt/bootstrap/app.py`          | Application builder (like `bootstrap/app.php`)         |
-| `src/cobalt/bootstrap/providers.py`    | Registered providers (like `bootstrap/providers.php`)  |
-| `src/cobalt/config/*.yaml`             | Configuration files (like `config/*.php`)              |
-| `src/cobalt/routes/api/v1/__init__.py` | API routes (like `routes/api.php`)                     |
-| `src/cobalt/routes/console/`           | Console commands (like `routes/console.php`)           |
+| `src/cobalt/bootstrap/app.py`          | Application builder                                      |
+| `src/cobalt/bootstrap/providers.py`    | Registered providers                                     |
+| `src/cobalt/config/*.yaml`             | Configuration files                                      |
+| `src/cobalt/routes/v1/__init__.py` | API routes                                               |
+| `src/cobalt/routes/console/`           | Console commands                                         |
 | `src/cobalt/app/http/controllers/`     | Controllers                                              |
 | `src/cobalt/app/http/requests/`        | Validated request payloads                               |
 | `src/cobalt/app/http/resources/`       | API resources                                            |
@@ -161,42 +326,49 @@ The layout mirrors a Laravel application:
 | `src/cobalt/app/repositories/`         | Data access                                              |
 | `src/cobalt/app/events/`               | Domain events and the dispatcher                         |
 | `src/cobalt/app/listeners/`            | Event listeners for mail, notifications and broadcasting |
+| `src/cobalt/app/jobs/`                 | Queued jobs                                              |
+| `src/cobalt/app/queue/`                | Queue persistence, dispatching and workers               |
 | `src/cobalt/app/mail/`                 | Mail messages and transports                             |
 | `src/cobalt/app/notifications/`        | User notifications                                       |
 | `src/cobalt/app/broadcasting/`         | Realtime broadcast transports                            |
-| `src/cobalt/app/support/`              | Hashing helpers                                          |
+| `src/cobalt/app/support/`              | Hashing, concurrency and parallelism helpers             |
 | `src/cobalt/app/models/`               | ORM models                                               |
 | `src/cobalt/database/`                 | Migrations, factories, seeders                           |
 | `alembic.ini`                          | Alembic configuration                                    |
 
 Configuration is read from `config/*.yaml` through a dot-notation
-`config()` helper, so the YAML files stay the source of truth.
+`config()` helper, so the YAML files stay the source of truth. Log level and
+JSON output are controlled by `src/cobalt/config/logging.yaml` and applied
+at startup by `LoggingServiceProvider`. The model catalog is configured in
+`src/cobalt/config/models.yaml`. Queue worker concurrency and retry timing are
+configured in `src/cobalt/config/queue.yaml`.
 
 ## Development
 
 Install development dependencies:
 
 ```bash
-uv sync --group dev
+make install
 ```
 
 Run tests:
 
 ```bash
-uv run pytest
+make test
 ```
 
-Run linting and formatting:
+Run linting, formatting and type checking:
 
 ```bash
-uv run ruff check .
-uv run ruff format --check .
+make lint
+make format
+make typecheck
 ```
 
-Run type checking:
+Run the complete check, including the test suite:
 
 ```bash
-uv run mypy src tests
+make check
 ```
 
 ## License

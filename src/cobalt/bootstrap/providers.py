@@ -1,7 +1,6 @@
 """Registered service providers.
 
-Mirrors Laravel's ``bootstrap/providers.php``: the list of providers the
-framework should load.
+The provider list loaded by the container factory.
 """
 
 from dishka import Provider
@@ -9,13 +8,23 @@ from dishka import Provider
 from cobalt.app.providers import (
     AppServiceProvider,
     AuthServiceProvider,
+    BroadcastingServiceProvider,
     DatabaseServiceProvider,
     EventServiceProvider,
+    LoggingServiceProvider,
+    MailServiceProvider,
+    NotificationServiceProvider,
+    QueueServiceProvider,
 )
 
 PROVIDERS: list[type[Provider]] = [
+    LoggingServiceProvider,
     AppServiceProvider,
     DatabaseServiceProvider,
+    QueueServiceProvider,
+    MailServiceProvider,
+    NotificationServiceProvider,
+    BroadcastingServiceProvider,
     AuthServiceProvider,
     EventServiceProvider,
 ]

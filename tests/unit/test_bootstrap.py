@@ -50,15 +50,28 @@ def test_create_without_routes_or_health() -> None:
     asyncio.run(app.state.container.close())
 
 
-def test_create_app_serves_health_check() -> None:
-    """Build the default app and serve its health endpoint."""
+def test_with_routing_accepts_a_single_health_path() -> None:
+    """Accept one health path as a convenience."""
+    app = (
+        Application.configure()
+        .with_routing(api=None, health="/health")
+        .create()
+    )
+
+    paths = {getattr(route, "path", None) for route in app.routes}
+    assert "/health" in paths
+    asyncio.run(app.state.container.close())
+
+
+def test_create_app_serves_health_checks() -> None:
+    """Build the default app and serve both health endpoints."""
     app = create_app()
 
     with TestClient(app) as client:
-        response = client.get("/up")
+        responses = [client.get("/health"), client.get("/up")]
 
-    assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert all(response.status_code == 200 for response in responses)
+    assert all(response.json() == {"status": "ok"} for response in responses)
 
 
 def test_create_app_exposes_api_routes() -> None:
@@ -67,8 +80,9 @@ def test_create_app_exposes_api_routes() -> None:
 
     paths = app.openapi()["paths"]
 
-    assert "/api/v1/login" in paths
-    assert "/api/v1/users" in paths
+    assert "/v1/login" in paths
+    assert "/v1/models" in paths
+    assert "/v1/users" in paths
 
 
 async def test_create_container_resolves_config() -> None:
@@ -88,7 +102,12 @@ def test_providers_are_registered() -> None:
 
     assert names == {
         "AppServiceProvider",
-        "DatabaseServiceProvider",
         "AuthServiceProvider",
+        "BroadcastingServiceProvider",
+        "DatabaseServiceProvider",
         "EventServiceProvider",
+        "LoggingServiceProvider",
+        "MailServiceProvider",
+        "NotificationServiceProvider",
+        "QueueServiceProvider",
     }

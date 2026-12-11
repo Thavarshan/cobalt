@@ -1,5 +1,7 @@
 """Tests for service providers."""
 
+from typing import TYPE_CHECKING, cast
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -9,6 +11,7 @@ from cobalt.app.contracts import (
     Authenticator,
     Broadcaster,
     EventDispatcher,
+    JobDispatcher,
     Mailer,
     Notifier,
     TokenService,
@@ -28,13 +31,21 @@ from cobalt.app.listeners import (
     SendAccountUpdatedEmail,
     SendWelcomeEmail,
 )
-from cobalt.app.mail import LogMailer
+from cobalt.app.mail import LogMailer, ResendMailer
 from cobalt.app.models.user import User
 from cobalt.app.notifications import LogNotifier
 from cobalt.app.providers.app import AppServiceProvider
 from cobalt.app.providers.auth import AuthServiceProvider
+from cobalt.app.providers.broadcasting import BroadcastingServiceProvider
 from cobalt.app.providers.database import DatabaseServiceProvider
 from cobalt.app.providers.events import EventServiceProvider
+from cobalt.app.providers.mail import MailServiceProvider
+from cobalt.app.providers.notifications import NotificationServiceProvider
+from cobalt.app.providers.queue import QueueServiceProvider
+from cobalt.app.queue.database_queue import DatabaseQueue
+from cobalt.app.queue.dispatcher import QueueDispatcher
+from cobalt.app.queue.job_repository import JobRepository
+from cobalt.app.queue.worker import QueueWorker
 from cobalt.app.repositories.user import SqlUserRepository
 from cobalt.app.services.auth import AuthService
 from cobalt.app.services.user import UserService
@@ -44,11 +55,14 @@ from cobalt.config import Config, load_config
 from tests.unit.fakes import (
     RecordingBroadcaster,
     RecordingDispatcher,
-    RecordingMailer,
+    RecordingJobDispatcher,
     RecordingNotifier,
     build_auth_service,
     build_user_service,
 )
+
+if TYPE_CHECKING:
+    from dishka import AsyncContainer
 
 
 def test_app_provider_returns_config() -> None:
@@ -152,28 +166,56 @@ async def test_auth_provider_exposes_contracts(
     assert isinstance(provider.authenticator(auth), Authenticator)
 
 
-def test_event_provider_returns_transports() -> None:
+def test_transport_providers_return_defaults() -> None:
     """Provide the default mail, notification and broadcast transports."""
-    provider = EventServiceProvider()
+    config = load_config()
 
-    assert isinstance(provider.mailer(), LogMailer)
-    assert isinstance(provider.mailer(), Mailer)
-    assert isinstance(provider.notifier(), LogNotifier)
-    assert isinstance(provider.notifier(), Notifier)
-    assert isinstance(provider.broadcaster(), LogBroadcaster)
-    assert isinstance(provider.broadcaster(), Broadcaster)
+    mailer = MailServiceProvider().mailer(config)
+    notifier = NotificationServiceProvider().notifier()
+    broadcaster = BroadcastingServiceProvider().broadcaster()
+
+    assert isinstance(mailer, ResendMailer)
+    assert isinstance(mailer, Mailer)
+    assert isinstance(notifier, LogNotifier)
+    assert isinstance(notifier, Notifier)
+    assert isinstance(broadcaster, LogBroadcaster)
+    assert isinstance(broadcaster, Broadcaster)
+
+
+def test_mail_provider_can_use_the_log_mailer() -> None:
+    """Allow logging mail delivery when configured."""
+    provider = MailServiceProvider()
+
+    mailer = provider.mailer(Config({"mail": {"default": "log"}}))
+
+    assert isinstance(mailer, LogMailer)
+
+
+def test_mail_provider_reads_resend_environment_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Prefer Resend credentials from the environment."""
+    monkeypatch.setenv("RESEND_API_KEY", "env-key")
+    monkeypatch.setenv("MAIL_FROM", "Env <env@example.com>")
+    provider = MailServiceProvider()
+
+    mailer = provider.mailer(Config({}))
+
+    assert isinstance(mailer, ResendMailer)
+    assert mailer._api_key == "env-key"
+    assert mailer._sender == "Env <env@example.com>"
 
 
 async def test_event_provider_wires_listeners() -> None:
     """Dispatch events to the configured listeners."""
     provider = EventServiceProvider()
-    mailer = RecordingMailer()
+    jobs = RecordingJobDispatcher()
     notifier = RecordingNotifier()
     broadcaster = RecordingBroadcaster()
     dispatcher = provider.dispatcher(
-        SendWelcomeEmail(mailer),
-        SendAccountUpdatedEmail(mailer),
-        SendAccountDeletedEmail(mailer),
+        SendWelcomeEmail(jobs),
+        SendAccountUpdatedEmail(jobs),
+        SendAccountDeletedEmail(jobs),
         NotifyAccountChange(notifier),
         BroadcastUserEvent(broadcaster),
         LogUserEvent(),
@@ -186,7 +228,7 @@ async def test_event_provider_wires_listeners() -> None:
         UserRegistered(user_id=1, name="Ada", email="ada@example.com"),
     )
 
-    assert len(mailer.messages) == 1
+    assert len(jobs.jobs) == 1
     assert len(notifier.notifications) == 1
     assert len(broadcaster.broadcasts) == 1
 
@@ -194,7 +236,7 @@ async def test_event_provider_wires_listeners() -> None:
         UserAuthenticated(user_id=1, email="ada@example.com"),
     )
 
-    assert len(mailer.messages) == 1
+    assert len(jobs.jobs) == 1
     assert len(notifier.notifications) == 1
     assert len(broadcaster.broadcasts) == 1
 
@@ -224,7 +266,11 @@ async def test_container_resolves_contracts() -> None:
                 await request_container.get(EventDispatcher),
                 SyncEventDispatcher,
             )
-            assert isinstance(await request_container.get(Mailer), LogMailer)
+            assert isinstance(
+                await request_container.get(JobDispatcher),
+                QueueDispatcher,
+            )
+            assert isinstance(await request_container.get(Mailer), ResendMailer)
             assert isinstance(
                 await request_container.get(Notifier),
                 LogNotifier,
@@ -240,3 +286,40 @@ async def test_container_resolves_contracts() -> None:
 def test_config_type_is_reusable() -> None:
     """Expose the configuration type used by providers."""
     assert isinstance(load_config(), Config)
+
+
+def test_queue_provider_builds_queue(engine: AsyncEngine) -> None:
+    """Create the worker-side queue from the engine."""
+    provider = QueueServiceProvider()
+
+    queue = provider.queue(
+        engine,
+        Config({"queue": {"retry_after": 15}}),
+    )
+
+    assert isinstance(queue, DatabaseQueue)
+    assert queue._retry_after == 15
+
+
+def test_queue_provider_builds_worker(engine: AsyncEngine) -> None:
+    """Create the worker from the queue and configuration."""
+    provider = QueueServiceProvider()
+    queue = provider.queue(engine, Config({}))
+
+    worker = provider.worker(
+        queue,
+        cast("AsyncContainer", object()),
+        Config({"queue": {"concurrency": 2, "poll_interval": 0.1}}),
+    )
+
+    assert isinstance(worker, QueueWorker)
+
+
+def test_queue_provider_builds_dispatcher(session: AsyncSession) -> None:
+    """Expose the repository through the dispatcher contract."""
+    provider = QueueServiceProvider()
+
+    dispatcher = provider.job_dispatcher(JobRepository(session))
+
+    assert isinstance(dispatcher, QueueDispatcher)
+    assert isinstance(dispatcher, JobDispatcher)

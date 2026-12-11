@@ -4,7 +4,7 @@ import argparse
 
 import uvicorn
 
-from cobalt.routes.console import COMMANDS
+from cobalt.routes.console import COMMANDS, queue_work
 
 
 def serve(host: str, port: int, *, reload: bool) -> None:
@@ -28,12 +28,26 @@ def main() -> None:
     serve_parser.add_argument("--port", default=8000, type=int)
     serve_parser.add_argument("--reload", action="store_true")
 
+    work_parser = subcommands.add_parser(
+        "queue:work",
+        help="Process queued jobs.",
+    )
+    work_parser.add_argument("--queue", default=None)
+    work_parser.add_argument("--concurrency", default=None, type=int)
+    work_parser.add_argument("--once", action="store_true")
+
     for name in COMMANDS:
         subcommands.add_parser(name)
 
     args = parser.parse_args()
     if args.command == "serve":
         serve(args.host, args.port, reload=args.reload)
+    elif args.command == "queue:work":
+        queue_work(
+            queue=args.queue,
+            concurrency=args.concurrency,
+            once=args.once,
+        )
     elif args.command in COMMANDS:
         COMMANDS[args.command]()
     else:

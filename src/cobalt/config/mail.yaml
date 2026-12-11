@@ -1,0 +1,5 @@
+default: resend
+from: "Cobalt <noreply@example.com>"
+resend:
+  api_key: ""
+  base_url: https://api.resend.com

@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
 
 from cobalt.app.auth.guards import resolve_user, token_from_request
 from cobalt.app.exceptions import AuthenticationError
+from cobalt.app.exceptions.error_handler import default_error_handler
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -36,11 +36,7 @@ class AuthenticateMiddleware(BaseHTTPMiddleware):
         try:
             await resolve_user(request, token_from_request(request))
         except AuthenticationError as exc:
-            return JSONResponse(
-                status_code=401,
-                content={"message": str(exc)},
-                headers={"WWW-Authenticate": "Bearer"},
-            )
+            return await default_error_handler.handle(request, exc)
         return await call_next(request)
 
     @staticmethod

@@ -24,7 +24,7 @@ env/
 .coverage
 .coverage.*
 htmlcov/
-coverage.xml/
+coverage.xml
 test-results/
 
 # Type checking

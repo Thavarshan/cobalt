@@ -8,6 +8,7 @@ from cobalt.app.exceptions.email_already_registered_error import (
 from cobalt.app.exceptions.invalid_credentials_error import (
     InvalidCredentialsError,
 )
+from cobalt.app.exceptions.invalid_job_error import InvalidJobError
 from cobalt.app.exceptions.invalid_token_error import InvalidTokenError
 from cobalt.app.exceptions.user_not_found_error import UserNotFoundError
 
@@ -16,6 +17,7 @@ __all__ = [
     "AuthenticationError",
     "EmailAlreadyRegisteredError",
     "InvalidCredentialsError",
+    "InvalidJobError",
     "InvalidTokenError",
     "UserNotFoundError",
 ]

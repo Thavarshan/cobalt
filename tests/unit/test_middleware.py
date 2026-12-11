@@ -210,6 +210,7 @@ async def test_force_json_rejects_html_accept() -> None:
 
     assert response.status_code == 406
     assert "application/json" in response.json()["message"]
+    assert response.json()["code"] == "http_error"
 
 
 async def test_force_json_rejects_non_json_body() -> None:
@@ -225,6 +226,7 @@ async def test_force_json_rejects_non_json_body() -> None:
     )
 
     assert response.status_code == 415
+    assert response.json()["code"] == "http_error"
 
 
 async def test_force_json_accepts_json_body() -> None:

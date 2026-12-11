@@ -1,0 +1,23 @@
+"""Model controller."""
+
+from dishka import FromDishka
+
+from cobalt.app.http.resources.model import ModelResource
+from cobalt.app.http.resources.models import ModelsResource
+from cobalt.app.services.model_catalog import ModelCatalog
+
+
+class ModelController:
+    """Expose the configured model catalog."""
+
+    async def index(
+        self,
+        catalog: FromDishka[ModelCatalog],
+    ) -> ModelsResource:
+        """List every model available to workflows."""
+        return ModelsResource(
+            default=catalog.default,
+            data=[
+                ModelResource.model_validate(model) for model in catalog.all()
+            ],
+        )

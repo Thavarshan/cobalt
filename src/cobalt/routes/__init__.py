@@ -1,7 +1,7 @@
 """Route registration.
 
-Contains the Laravel-style ``Route`` facade used by the route files, plus
-the ``/api`` router that mounts the versioned route definitions.
+Contains the ``Route`` facade used by the route files, plus the ``/v1``
+router that mounts the versioned route definitions.
 """
 
 from __future__ import annotations
@@ -104,10 +104,10 @@ class Route:
 
 
 def api_router() -> APIRouter:
-    """Build the ``/api`` router with the v1 routes attached."""
+    """Build the versioned API router under ``/v1``."""
     from cobalt.routes.api.v1 import router as v1_router
 
-    router = APIRouter(prefix="/api")
+    router = APIRouter()
     router.include_router(v1_router, prefix="/v1")
     return router
 

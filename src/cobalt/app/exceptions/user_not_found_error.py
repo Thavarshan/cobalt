@@ -1,10 +1,15 @@
 """Missing user exception."""
 
+from typing import ClassVar
+
 from cobalt.app.exceptions.application_error import ApplicationError
 
 
 class UserNotFoundError(ApplicationError):
     """Raised when a user cannot be found."""
+
+    status_code: ClassVar[int] = 404
+    code: ClassVar[str] = "user_not_found"
 
     def __init__(self, user_id: int) -> None:
         """Build the error for ``user_id``."""

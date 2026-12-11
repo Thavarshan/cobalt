@@ -7,6 +7,11 @@ from cobalt.app.events import (
     UserRegistered,
     UserUpdated,
 )
+from cobalt.app.jobs import (
+    SendAccountDeletedEmailJob,
+    SendAccountUpdatedEmailJob,
+    SendWelcomeEmailJob,
+)
 from cobalt.app.listeners import (
     BroadcastUserEvent,
     LogUserEvent,
@@ -15,15 +20,10 @@ from cobalt.app.listeners import (
     SendAccountUpdatedEmail,
     SendWelcomeEmail,
 )
-from cobalt.app.mail import (
-    AccountDeletedMail,
-    AccountUpdatedMail,
-    WelcomeMail,
-)
 from cobalt.app.notifications import AccountChangedNotification
 from tests.unit.fakes import (
     RecordingBroadcaster,
-    RecordingMailer,
+    RecordingJobDispatcher,
     RecordingNotifier,
 )
 
@@ -38,40 +38,42 @@ AUTHENTICATED = UserAuthenticated(user_id=1, email="ada@example.com")
 
 
 async def test_welcome_email_listener() -> None:
-    """Send a welcome email for registrations only."""
-    mailer = RecordingMailer()
-    listener = SendWelcomeEmail(mailer)
+    """Queue a welcome email for registrations only."""
+    jobs = RecordingJobDispatcher()
+    listener = SendWelcomeEmail(jobs)
 
     await listener.handle(REGISTERED)
     await listener.handle(UPDATED)
 
-    assert len(mailer.messages) == 1
-    assert isinstance(mailer.messages[0], WelcomeMail)
-    assert mailer.messages[0].to == "ada@example.com"
+    assert len(jobs.jobs) == 1
+    job, delay = jobs.jobs[0]
+    assert isinstance(job, SendWelcomeEmailJob)
+    assert job.email == "ada@example.com"
+    assert delay == 0.0
 
 
 async def test_account_updated_email_listener() -> None:
-    """Send an account-update email for updates only."""
-    mailer = RecordingMailer()
-    listener = SendAccountUpdatedEmail(mailer)
+    """Queue an account-update email for updates only."""
+    jobs = RecordingJobDispatcher()
+    listener = SendAccountUpdatedEmail(jobs)
 
     await listener.handle(UPDATED)
     await listener.handle(REGISTERED)
 
-    assert len(mailer.messages) == 1
-    assert isinstance(mailer.messages[0], AccountUpdatedMail)
+    assert len(jobs.jobs) == 1
+    assert isinstance(jobs.jobs[0][0], SendAccountUpdatedEmailJob)
 
 
 async def test_account_deleted_email_listener() -> None:
-    """Send an account-deletion email for deletions only."""
-    mailer = RecordingMailer()
-    listener = SendAccountDeletedEmail(mailer)
+    """Queue an account-deletion email for deletions only."""
+    jobs = RecordingJobDispatcher()
+    listener = SendAccountDeletedEmail(jobs)
 
     await listener.handle(DELETED)
     await listener.handle(UPDATED)
 
-    assert len(mailer.messages) == 1
-    assert isinstance(mailer.messages[0], AccountDeletedMail)
+    assert len(jobs.jobs) == 1
+    assert isinstance(jobs.jobs[0][0], SendAccountDeletedEmailJob)
 
 
 async def test_notification_listener_handles_account_lifecycle() -> None:

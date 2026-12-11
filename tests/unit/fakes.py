@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from cobalt.app.auth.jwt import JwtService
 from cobalt.app.repositories.user import SqlUserRepository
@@ -11,9 +12,12 @@ from cobalt.app.services.user import UserService
 from cobalt.app.support.hashing import BcryptHasher
 
 if TYPE_CHECKING:
+    from uuid import UUID
+
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from cobalt.app.events.event import Event
+    from cobalt.app.jobs.job import Job
     from cobalt.app.mail.message import MailMessage
     from cobalt.app.notifications.notification import Notification
     from cobalt.config import Config
@@ -29,6 +33,19 @@ class RecordingDispatcher:
     async def dispatch(self, event: Event) -> None:
         """Record ``event``."""
         self.events.append(event)
+
+
+class RecordingJobDispatcher:
+    """Capture dispatched jobs."""
+
+    def __init__(self) -> None:
+        """Start with no recorded jobs."""
+        self.jobs: list[tuple[Job, float]] = []
+
+    async def dispatch(self, job: Job, *, delay: float = 0.0) -> UUID:
+        """Record ``job`` and return a stable identifier."""
+        self.jobs.append((job, delay))
+        return uuid4()
 
 
 class RecordingMailer:

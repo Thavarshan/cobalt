@@ -25,7 +25,7 @@ async def register(
 ) -> dict[str, Any]:
     """Register a user and return the response body."""
     response = await client.post(
-        "/api/v1/register",
+        "/v1/register",
         json={**REGISTER, **overrides},
     )
     assert response.status_code == 201
@@ -51,26 +51,28 @@ async def test_register_rejects_duplicate_email(
     """Refuse to register an existing email."""
     await register(client)
 
-    response = await client.post("/api/v1/register", json=REGISTER)
+    response = await client.post("/v1/register", json=REGISTER)
 
     assert response.status_code == 422
     assert response.json()["message"] == (
         "The email ada@example.com is already registered."
     )
+    assert response.json()["code"] == "email_already_registered"
 
 
 async def test_register_validates_payload(
     client: httpx.AsyncClient,
 ) -> None:
-    """Return Laravel-shaped validation errors."""
+    """Return structured validation errors."""
     response = await client.post(
-        "/api/v1/register",
+        "/v1/register",
         json={"name": "", "email": "bad", "password": "short"},
     )
 
     assert response.status_code == 422
     payload = response.json()
-    assert payload["message"] == "The given data was invalid."
+    assert payload["message"] == "The request payload is invalid."
+    assert payload["code"] == "validation_error"
     assert set(payload["errors"]) == {"name", "email", "password"}
 
 
@@ -79,7 +81,7 @@ async def test_login_returns_token(client: httpx.AsyncClient) -> None:
     await register(client)
 
     response = await client.post(
-        "/api/v1/login",
+        "/v1/login",
         json={
             "email": "ada@example.com",
             "password": "password123",
@@ -97,7 +99,7 @@ async def test_login_rejects_bad_credentials(
     await register(client)
 
     response = await client.post(
-        "/api/v1/login",
+        "/v1/login",
         json={
             "email": "ada@example.com",
             "password": "wrong-password",
@@ -108,6 +110,7 @@ async def test_login_rejects_bad_credentials(
     assert response.json()["message"] == (
         "These credentials do not match our records."
     )
+    assert response.json()["code"] == "invalid_credentials"
 
 
 async def test_me_returns_current_user(client: httpx.AsyncClient) -> None:
@@ -115,7 +118,7 @@ async def test_me_returns_current_user(client: httpx.AsyncClient) -> None:
     body = await register(client)
 
     response = await client.get(
-        "/api/v1/me",
+        "/v1/me",
         headers=auth_header(body["token"]),
     )
 
@@ -127,7 +130,7 @@ async def test_me_requires_authentication(
     client: httpx.AsyncClient,
 ) -> None:
     """Reject a request without a bearer token."""
-    response = await client.get("/api/v1/me")
+    response = await client.get("/v1/me")
 
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
@@ -136,7 +139,7 @@ async def test_me_requires_authentication(
 async def test_me_rejects_invalid_token(client: httpx.AsyncClient) -> None:
     """Reject a token that cannot be verified."""
     response = await client.get(
-        "/api/v1/me",
+        "/v1/me",
         headers=auth_header("not-a-token"),
     )
 
@@ -157,7 +160,7 @@ async def test_me_rejects_expired_token(client: httpx.AsyncClient) -> None:
     token, _ = JwtService(expired).encode(1)
 
     response = await client.get(
-        "/api/v1/me",
+        "/v1/me",
         headers=auth_header(token),
     )
 
@@ -169,7 +172,7 @@ async def test_logout(client: httpx.AsyncClient) -> None:
     body = await register(client)
 
     response = await client.post(
-        "/api/v1/logout",
+        "/v1/logout",
         headers=auth_header(body["token"]),
     )
 
