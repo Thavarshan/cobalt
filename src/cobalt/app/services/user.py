@@ -7,7 +7,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import structlog
+
+from cobalt.app.cache.keys import user_cache_key
 from cobalt.app.concerns import DispatchesEvents
+from cobalt.app.contracts.cache import Cache  # noqa: TC001 - Dishka reads it
 from cobalt.app.contracts.event_dispatcher import (  # noqa: TC001 - Dishka reads it
     EventDispatcher,
 )
@@ -26,6 +30,8 @@ from cobalt.app.models.user import User
 from cobalt.app.support.lookup import require_found
 from cobalt.app.support.transactions import translating_integrity_errors
 
+logger = structlog.get_logger(__name__)
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -37,6 +43,7 @@ class UserService(DispatchesEvents, UserManager):
         users: User repository.
         hasher: Password hasher.
         events: Event dispatcher.
+        cache: Cache holding user snapshots, when configured.
     """
 
     def __init__(
@@ -44,17 +51,20 @@ class UserService(DispatchesEvents, UserManager):
         users: UserRepository,
         hasher: Hasher,
         events: EventDispatcher,
+        cache: Cache | None = None,
     ) -> None:
-        """Store the repository, hasher and event dispatcher.
+        """Store the repository, hasher, dispatcher and cache.
 
         Args:
             users: User repository.
             hasher: Password hasher.
             events: Event dispatcher.
+            cache: Cache holding user snapshots, when configured.
         """
         self.users: UserRepository = users
         self.hasher: Hasher = hasher
         self.events: EventDispatcher = events
+        self.cache: Cache | None = cache
 
     async def list(self) -> Sequence[User]:
         """Return every user.
@@ -162,6 +172,7 @@ class UserService(DispatchesEvents, UserManager):
             user.password = self.hasher.hash(password)
             user.token_version = (user.token_version or 0) + 1
         user = await self._persist(user)
+        await self._invalidate(user.id)
         await self.dispatch(
             UserUpdated(
                 user_id=user.id,
@@ -180,6 +191,7 @@ class UserService(DispatchesEvents, UserManager):
         user = await self.get(user_id)
         user.token_version = (user.token_version or 0) + 1
         await self.users.save(user)
+        await self._invalidate(user.id)
 
     async def delete(self, user_id: int) -> None:
         """Delete the user with ``user_id``.
@@ -192,6 +204,7 @@ class UserService(DispatchesEvents, UserManager):
         name = user.name
         email = user.email
         await self.users.delete(user)
+        await self._invalidate(user_id_value)
         await self.dispatch(
             UserDeleted(
                 user_id=user_id_value,
@@ -199,6 +212,26 @@ class UserService(DispatchesEvents, UserManager):
                 email=email,
             ),
         )
+
+    async def _invalidate(self, user_id: int) -> None:
+        """Evict the cached snapshot of the user with ``user_id``.
+
+        Failures are logged and swallowed: the snapshot expires
+        on its own TTL, so a broken cache must not fail mutations.
+
+        Args:
+            user_id: Identifier of the user to evict.
+        """
+        if self.cache is None:
+            return
+        try:
+            await self.cache.delete(user_cache_key(user_id))
+        except Exception as exc:
+            logger.warning(
+                "cache_invalidation_failed",
+                user_id=user_id,
+                exc_info=exc,
+            )
 
     async def _persist(self, user: User) -> User:
         """Save ``user``, mapping a lost duplicate-email race to a 422."""

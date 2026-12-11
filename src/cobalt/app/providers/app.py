@@ -13,6 +13,10 @@ from cobalt.app.actions.login import LoginUserAction
 from cobalt.app.actions.register_user import RegisterUserAction
 from cobalt.app.actions.run_workflow import RunWorkflowAction
 from cobalt.app.actions.update_user import UpdateUserAction
+from cobalt.app.contracts.cache import Cache
+from cobalt.app.contracts.event_dispatcher import (
+    EventDispatcher,
+)
 from cobalt.app.contracts.hasher import Hasher
 from cobalt.app.contracts.user_manager import UserManager
 from cobalt.app.contracts.user_repository import UserRepository
@@ -64,7 +68,32 @@ class AppServiceProvider(Provider):
         """
         return repository
 
-    user_service = provide(UserService, scope=Scope.REQUEST)
+    @provide(scope=Scope.REQUEST)
+    def user_service(
+        self,
+        repository: UserRepository,
+        hasher: Hasher,
+        events: EventDispatcher,
+        cache: Cache,
+    ) -> UserService:
+        """Build the user service with the shared cache.
+
+        Args:
+            repository: SQL user repository.
+            hasher: Password hasher.
+            events: Event dispatcher.
+            cache: Cache holding user snapshots.
+
+        Returns:
+            The user service bound to the shared cache.
+        """
+        return UserService(
+            users=repository,
+            hasher=hasher,
+            events=events,
+            cache=cache,
+        )
+
     model_catalog = provide(ModelCatalog, scope=Scope.APP)
 
     @provide(scope=Scope.REQUEST)

@@ -10,6 +10,7 @@ from cobalt.app.providers import (
     AppServiceProvider,
     AuthServiceProvider,
     BroadcastingServiceProvider,
+    CacheServiceProvider,
     DatabaseServiceProvider,
     EventServiceProvider,
     LoggingServiceProvider,
@@ -21,6 +22,7 @@ from cobalt.app.providers import (
 PROVIDERS: list[type[Provider]] = [
     LoggingServiceProvider,
     AppServiceProvider,
+    CacheServiceProvider,
     DatabaseServiceProvider,
     QueueServiceProvider,
     MailServiceProvider,

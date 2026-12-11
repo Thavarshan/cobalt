@@ -275,6 +275,30 @@ deliberately not done: short-lived request cycles are handled efficiently by
 the generational collector, and a full collection per request costs more
 than it saves.
 
+## Cache
+
+Responses and resolutions that are expensive to recompute are cached
+behind the `Cache` contract (`src/cobalt/app/contracts/cache.py`),
+selected by `cache.default` in `src/cobalt/config/cache.yaml`:
+
+- `redis` (default): shared values in Redis via `REDIS_URL`, visible to
+  every web and worker process. Docker Compose starts a Redis service
+  and points the app at it.
+- `memory`: process-local values for development and tests.
+
+Web side: the authenticated user resolved from a bearer token is
+cached briefly (`cache.user_ttl`, default 60s) so repeated requests
+skip the database lookup; `UserService` evicts the snapshot whenever
+a user is updated, deleted, or has their tokens revoked.
+
+AI side: chat completions are cached by model plus prompt digest
+(`cache.ai_ttl`, default 3600s), so identical prompts on the same
+model do not cost another model call.
+
+Cache failures never break the calling operation: reads fall back to
+the database or model, and writes are best-effort. Values are stored
+as strings; callers serialize (JSON) what they cache.
+
 ## AI workflows
 
 AI workflows run on LangGraph and LangChain. Queue a run with

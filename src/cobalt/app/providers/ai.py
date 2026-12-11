@@ -19,6 +19,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from cobalt.app.ai.factory import LangChainChatModelFactory
+from cobalt.app.contracts.cache import Cache  # noqa: TC001 - Dishka reads it
 from cobalt.app.contracts.chat_model import (  # noqa: TC001 - Dishka reads it
     ChatModelFactory,
 )
@@ -64,17 +65,24 @@ class AiServiceProvider(Provider):
         self,
         config: Config,
         catalog: ModelCatalog,
+        cache: Cache,
     ) -> ChatModelFactory:
         """Expose the LangChain factory through its contract.
 
         Args:
             config: Application configuration.
             catalog: Model catalog.
+            cache: Cache holding chat completions.
 
         Returns:
             The LangChain factory through its contract.
         """
-        return LangChainChatModelFactory(config, catalog)
+        return LangChainChatModelFactory(
+            config,
+            catalog,
+            cache=cache,
+            ai_ttl=config.get_int("cache.ai_ttl", 3600),
+        )
 
     @provide(scope=Scope.APP)
     async def checkpointer(

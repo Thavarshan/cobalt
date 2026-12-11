@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from cobalt.app.contracts.cache import Cache
     from cobalt.app.events.event import Event
     from cobalt.app.jobs.job import Job
     from cobalt.app.mail.message import MailMessage
@@ -137,12 +138,14 @@ class StubWorkflowRunRepository(WorkflowRunRepository):
 def build_user_service(
     session: AsyncSession,
     events: RecordingDispatcher,
+    cache: Cache | None = None,
 ) -> UserService:
     """Build a user service backed by the test session."""
     return UserService(
         users=SqlUserRepository(session),
         hasher=BcryptHasher(),
         events=events,
+        cache=cache,
     )
 
 
@@ -150,10 +153,12 @@ def build_auth_service(
     session: AsyncSession,
     config: Config,
     events: RecordingDispatcher,
+    cache: Cache | None = None,
 ) -> AuthService:
     """Build an auth service backed by the test session."""
     return AuthService(
-        users=build_user_service(session, events),
+        users=build_user_service(session, events, cache=cache),
         tokens=JwtService(config),
         events=events,
+        cache=cache,
     )

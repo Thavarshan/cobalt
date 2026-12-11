@@ -19,7 +19,33 @@ if TYPE_CHECKING:
     from alembic.config import Config as AlembicConfig
     from dishka import AsyncContainer
 
-PROJECT_ROOT = Path(__file__).resolve().parents[4]
+
+def _find_alembic_ini() -> Path:
+    """Locate ``alembic.ini`` searching upward from cwd and this file.
+
+    Neither starting point works alone in every layout: the
+    repository and the Docker image keep the ini at their root,
+    while an installed package's parents never reach one.
+
+    Returns:
+        Path to the first ``alembic.ini`` found.
+
+    Raises:
+        FileNotFoundError: If no ``alembic.ini`` exists upward
+            from the working directory or this module.
+    """
+    seen: set[Path] = set()
+    starts = [Path.cwd(), Path(__file__).resolve().parent]
+    for start in starts:
+        for parent in (start, *start.parents):
+            if parent in seen:
+                continue
+            seen.add(parent)
+            candidate = parent / "alembic.ini"
+            if candidate.is_file():
+                return candidate
+    message = "alembic.ini not found from the working directory"
+    raise FileNotFoundError(message)
 
 
 @asynccontextmanager
@@ -97,10 +123,14 @@ async def _seed() -> None:
 
 
 def _alembic_config() -> AlembicConfig:
-    """Load the project's ``alembic.ini``."""
+    """Load the project's ``alembic.ini``.
+
+    Returns:
+        Alembic configuration loaded from the located ini.
+    """
     from alembic.config import Config
 
-    return Config(str(PROJECT_ROOT / "alembic.ini"))
+    return Config(str(_find_alembic_ini()))
 
 
 def queue_work(

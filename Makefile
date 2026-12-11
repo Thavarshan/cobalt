@@ -14,8 +14,11 @@ PORT ?= 8000
 ARGS ?=
 NAME ?= change
 PYTEST := uv run pytest
+ifneq ($(COVERAGE),)
+PYTEST += --cov-fail-under=0
 ifeq ($(COVERAGE),collect)
-PYTEST += --cov-append --cov-fail-under=0
+PYTEST += --cov-append
+endif
 endif
 
 help: ## Show the available commands.
@@ -36,7 +39,7 @@ key-generate: ## Generate the application key in .env.
 test: ## Run the test suite (ARGS="-k queue").
 	$(PYTEST) -q $(ARGS)
 
-unit-test: ## Run unit tests only (full coverage gate applies to `make test`).
+unit-test: ## Run unit tests only.
 	$(PYTEST) tests/unit -q
 
 integration-test: ## Run integration tests against real infrastructure.
@@ -126,8 +129,8 @@ build: ## Build the wheel and source distribution.
 docker-check: ## Build the Docker image and verify the health endpoint.
 	@set -eu; \
 	project="cobalt-check-$$$$"; \
-	export APP_PORT=18000 DB_USERNAME=postgres DB_PASSWORD=postgres \
-		DB_DATABASE=cobalt; \
+	export APP_PORT=18000 REDIS_PORT=16379 DB_USERNAME=postgres \
+		DB_PASSWORD=postgres DB_DATABASE=cobalt; \
 	cleanup() { status=$$?; \
 		docker compose -p "$$project" down -v --rmi local \
 			>/dev/null 2>&1 || true; \

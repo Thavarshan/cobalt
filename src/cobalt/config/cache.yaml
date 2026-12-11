@@ -1,0 +1,13 @@
+# Cache backend: "redis" shares values across processes,
+# "memory" keeps them in-process (development and tests).
+default: "${CACHE_DRIVER:-redis}"
+prefix: cobalt
+
+# Seconds a resolved user snapshot may be served from cache.
+user_ttl: 60
+
+# Seconds a chat completion may be served from cache.
+ai_ttl: 3600
+
+redis:
+  url: "${REDIS_URL:-redis://127.0.0.1:6379/0}"

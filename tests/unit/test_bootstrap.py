@@ -181,6 +181,7 @@ def test_providers_are_registered() -> None:
         "AppServiceProvider",
         "AuthServiceProvider",
         "BroadcastingServiceProvider",
+        "CacheServiceProvider",
         "DatabaseServiceProvider",
         "EventServiceProvider",
         "LoggingServiceProvider",

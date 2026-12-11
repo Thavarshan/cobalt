@@ -7,6 +7,7 @@ from cobalt.app.providers.ai import AiServiceProvider
 from cobalt.app.providers.app import AppServiceProvider
 from cobalt.app.providers.auth import AuthServiceProvider
 from cobalt.app.providers.broadcasting import BroadcastingServiceProvider
+from cobalt.app.providers.cache import CacheServiceProvider
 from cobalt.app.providers.database import DatabaseServiceProvider
 from cobalt.app.providers.events import EventServiceProvider
 from cobalt.app.providers.logging import LoggingServiceProvider
@@ -19,6 +20,7 @@ __all__ = [
     "AppServiceProvider",
     "AuthServiceProvider",
     "BroadcastingServiceProvider",
+    "CacheServiceProvider",
     "DatabaseServiceProvider",
     "EventServiceProvider",
     "LoggingServiceProvider",

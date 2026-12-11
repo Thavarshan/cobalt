@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
+from cobalt.app.ai.cached_chat_model import CachedChatModel
 from cobalt.app.ai.chat_model import LangChainChatModel
+from cobalt.app.contracts.cache import Cache  # noqa: TC001 - Dishka reads it
 from cobalt.app.contracts.chat_model import ChatModelFactory
 from cobalt.app.exceptions.invalid_model_error import InvalidModelError
 
@@ -26,17 +28,29 @@ class LangChainChatModelFactory(ChatModelFactory):
     Attributes:
         _config: Application configuration.
         _catalog: Model catalog.
+        _cache: Cache holding chat completions, when configured.
+        _ai_ttl: Lifetime of cached completions in seconds.
     """
 
-    def __init__(self, config: Config, catalog: ModelCatalog) -> None:
-        """Store the configuration and model catalog.
+    def __init__(
+        self,
+        config: Config,
+        catalog: ModelCatalog,
+        cache: Cache | None = None,
+        ai_ttl: int = 3600,
+    ) -> None:
+        """Store the configuration, model catalog and cache.
 
         Args:
             config: Application configuration.
             catalog: Model catalog.
+            cache: Cache holding chat completions, when configured.
+            ai_ttl: Lifetime of cached completions in seconds.
         """
         self._config = config
         self._catalog = catalog
+        self._cache = cache
+        self._ai_ttl = ai_ttl
 
     def create(self, model: str | None = None) -> ChatModel:
         """Return the chat model for ``model`` or the configured default.
@@ -52,7 +66,7 @@ class LangChainChatModelFactory(ChatModelFactory):
         if model_id is None or model_id not in available:
             raise InvalidModelError(model_id or "")
 
-        return LangChainChatModel(
+        chat_model = LangChainChatModel(
             ChatOpenAI(
                 model=model_id,
                 api_key=SecretStr(self._config.get_str("ai.openai.api_key")),
@@ -64,4 +78,12 @@ class LangChainChatModelFactory(ChatModelFactory):
                     "ai.openai.temperature",
                 ),
             ),
+        )
+        if self._cache is None:
+            return chat_model
+        return CachedChatModel(
+            chat_model,
+            self._cache,
+            model_id,
+            ttl=self._ai_ttl,
         )
