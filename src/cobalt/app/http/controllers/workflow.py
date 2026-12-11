@@ -16,6 +16,7 @@ from cobalt.app.http.requests.run_workflow import RunWorkflowRequest
 from cobalt.app.http.resources.workflow_run import WorkflowRunResource
 from cobalt.app.models.user import User
 from cobalt.app.policies.workflow_run import WorkflowRunPolicy
+from cobalt.app.support.lookup import require_found
 
 
 class WorkflowController(Controller):
@@ -46,9 +47,10 @@ class WorkflowController(Controller):
         runs: FromDishka[WorkflowRunRepository],
     ) -> WorkflowRunResource:
         """Show a workflow run owned by the authenticated user."""
-        record = await runs.find(run_id)
-        if record is None:
-            raise WorkflowRunNotFoundError(str(run_id))
+        record = require_found(
+            await runs.find(run_id),
+            lambda: WorkflowRunNotFoundError(str(run_id)),
+        )
         self.authorize("view", current, record)
         return WorkflowRunResource(
             run_id=str(record.id),

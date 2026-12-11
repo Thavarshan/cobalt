@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy.exc import IntegrityError
-
 from cobalt.app.concerns import DispatchesEvents
 from cobalt.app.contracts.event_dispatcher import (  # noqa: TC001 - Dishka reads it
     EventDispatcher,
@@ -21,6 +19,8 @@ from cobalt.app.exceptions import (
     UserNotFoundError,
 )
 from cobalt.app.models.user import User
+from cobalt.app.support.lookup import require_found
+from cobalt.app.support.transactions import translating_integrity_errors
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -46,12 +46,17 @@ class UserService(DispatchesEvents):
 
     async def first(self) -> User:
         """Return the first user, raising when none exist."""
-        user = await self.users.first()
-        return self._require(user)
+        return require_found(
+            await self.users.first(),
+            lambda: UserNotFoundError(),
+        )
 
     async def get(self, user_id: int) -> User:
         """Return the user with ``user_id``."""
-        return self._require(await self.users.find(user_id), user_id)
+        return require_found(
+            await self.users.find(user_id),
+            lambda: UserNotFoundError(user_id),
+        )
 
     async def authenticate(self, *, email: str, password: str) -> User:
         """Return the user matching ``email`` and ``password``."""
@@ -131,13 +136,7 @@ class UserService(DispatchesEvents):
 
     async def _persist(self, user: User) -> User:
         """Save ``user``, mapping a lost duplicate-email race to a 422."""
-        try:
+        async with translating_integrity_errors(
+            lambda: EmailAlreadyRegisteredError(user.email),
+        ):
             return await self.users.save(user)
-        except IntegrityError as exc:
-            raise EmailAlreadyRegisteredError(user.email) from exc
-
-    @staticmethod
-    def _require(user: User | None, user_id: int | None = None) -> User:
-        if user is None:
-            raise UserNotFoundError(user_id)
-        return user

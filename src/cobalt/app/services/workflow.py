@@ -19,6 +19,7 @@ from cobalt.app.contracts.workflow_run_repository import (  # noqa: TC001 - Dish
 from cobalt.app.exceptions.workflow_run_not_found_error import (
     WorkflowRunNotFoundError,
 )
+from cobalt.app.support.lookup import require_found
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -46,9 +47,10 @@ class WorkflowService:
         run_id: UUID,
     ) -> str:
         """Run the workflow graph for ``prompt`` and persist its outcome."""
-        record = await self._runs.find(run_id)
-        if record is None:
-            raise WorkflowRunNotFoundError(str(run_id))
+        record = require_found(
+            await self._runs.find(run_id),
+            lambda: WorkflowRunNotFoundError(str(run_id)),
+        )
         record.status = "running"
         await self._runs.save(record)
         try:

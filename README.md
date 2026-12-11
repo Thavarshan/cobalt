@@ -33,7 +33,7 @@ The application is then available at `http://127.0.0.1:8000`, with:
 - `GET /v1/models` — available AI models (requires a token)
 - `POST /v1/workflows/runs` — queue an AI workflow run (requires a token, throttled)
 - `GET /v1/workflows/runs/{run_id}` — inspect a run's status and response (owner only)
-- `/v1/users` — the current user's record: show, update and delete (requires a token; other users' records return `403`)
+- `/v1/users` and `/v1/users/{user_id}` — the current user's record: list (self only), show, update and delete (requires a token; other users' records return `403`)
 - `/docs` — OpenAPI documentation
 
 With Docker: `cp .env.example .env && docker compose up --build` starts
@@ -343,6 +343,7 @@ database layer they support (`database/factories/factory.py` and
 | Contract            | Default implementation  |
 | ------------------- | ----------------------- |
 | `UserRepository`  | `SqlUserRepository`   |
+| `WorkflowRunRepository` | `SqlWorkflowRunRepository` |
 | `UserManager`     | `UserService`         |
 | `Authenticator`   | `AuthService`         |
 | `TokenService`    | `JwtService`          |
@@ -473,7 +474,7 @@ The layout follows a layered application structure:
 | `src/cobalt/app/notifications/`        | User notifications                                       |
 | `src/cobalt/app/broadcasting/`         | Realtime broadcast transports                            |
 | `src/cobalt/app/ai/`                   | LangChain chat models and LangGraph workflows            |
-| `src/cobalt/app/support/`              | Keys, hashing, paths, attempt and concurrency helpers    |
+| `src/cobalt/app/support/`              | Keys, hashing, paths, attempt, garbage and concurrency helpers |
 | `src/cobalt/app/models/`               | ORM models                                               |
 | `src/cobalt/database/`                 | Migrations, factories, seeders                           |
 | `alembic.ini`                          | Alembic configuration                                    |
