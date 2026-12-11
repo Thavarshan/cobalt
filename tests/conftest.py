@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator  # noqa: TC003 - Dishka reads it
 from typing import TYPE_CHECKING
 
@@ -22,6 +23,13 @@ from cobalt.bootstrap.app import Application
 from cobalt.config import Config
 from cobalt.database import Base
 from cobalt.routes import api_router
+
+# Keep tests independent from any local .env file while exercising the
+# application-key fallback used by the JWT service.
+os.environ["APP_KEY"] = (
+    "base64:dGVzdC1vbmx5LWFwcC1rZXktZm9yLWNvYmFsdC10ZXN0cw=="
+)
+os.environ["JWT_SECRET"] = ""
 
 if TYPE_CHECKING:
     from fastapi import FastAPI

@@ -148,9 +148,11 @@ async def test_me_rejects_invalid_token(client: httpx.AsyncClient) -> None:
 
 async def test_me_rejects_expired_token(client: httpx.AsyncClient) -> None:
     """Reject a token whose lifetime has elapsed."""
-    guard = load_config().section("auth.guards.api")
+    config = load_config()
+    guard = config.section("auth.guards.api")
     expired = Config(
         {
+            "app": config.section("app"),
             "auth": {
                 "default": "api",
                 "guards": {"api": {**guard, "ttl": -1}},

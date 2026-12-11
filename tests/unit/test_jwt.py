@@ -73,7 +73,7 @@ def test_decode_rejects_unexpected_issuer(jwt_config: Config) -> None:
 
 
 def test_missing_secret_raises() -> None:
-    """Refuse to build a signer without a configured secret."""
+    """Refuse to build a signer without an application key."""
     config = Config(
         {
             "auth": {
@@ -83,5 +83,20 @@ def test_missing_secret_raises() -> None:
         },
     )
 
-    with pytest.raises(RuntimeError, match="secret"):
+    with pytest.raises(RuntimeError, match="key-generate"):
         JwtService(config)
+
+
+def test_secret_falls_back_to_the_application_key() -> None:
+    """Use ``app.key`` when the guard has no dedicated secret."""
+    config = Config(
+        {
+            "app": {"key": "application-key"},
+            "auth": {
+                "default": "api",
+                "guards": {"api": {"secret": ""}},
+            },
+        },
+    )
+
+    assert JwtService(config).secret == "application-key"

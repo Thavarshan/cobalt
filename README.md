@@ -44,6 +44,7 @@ The `Makefile` is the entry point for running the application. Run `make` or
 | `make install`             | Install development dependencies                     |
 | `make serve`               | Run the HTTP server                                  |
 | `make about`               | Show the application name and environment            |
+| `make key-generate`        | Generate the application key in `.env`               |
 | `make test`                | Run the test suite                                   |
 | `make lint`                | Check code style and imports                         |
 | `make format`              | Fix code style and imports                           |
@@ -321,6 +322,16 @@ debug: "${APP_DEBUG:-false}"
 The main groups are `APP_*`, `DB_*`, `AUTH_*`/`JWT_*`, `MAIL_*`/`RESEND_*`,
 `QUEUE_*` and `LOG_*`. See `.env.example` for the complete list and defaults.
 
+Generate the application key after creating `.env`:
+
+```bash
+make key-generate
+```
+
+The command writes a random `APP_KEY` to `.env`. The application key signs
+JWTs when `JWT_SECRET` is not set, so keep it secret and stable per
+environment. `JWT_SECRET` remains available as an optional override.
+
 ## Structure
 
 The layout follows a layered application structure:
@@ -351,7 +362,7 @@ The layout follows a layered application structure:
 | `src/cobalt/app/mail/`                 | Mail messages and transports                             |
 | `src/cobalt/app/notifications/`        | User notifications                                       |
 | `src/cobalt/app/broadcasting/`         | Realtime broadcast transports                            |
-| `src/cobalt/app/support/`              | Hashing, concurrency and parallelism helpers             |
+| `src/cobalt/app/support/`              | Keys, hashing and concurrency helpers                    |
 | `src/cobalt/app/models/`               | ORM models                                               |
 | `src/cobalt/database/`                 | Migrations, factories, seeders                           |
 | `alembic.ini`                          | Alembic configuration                                    |

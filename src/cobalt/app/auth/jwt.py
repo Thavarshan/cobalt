@@ -21,12 +21,17 @@ class JwtService:
         """Read the active JWT guard from ``config``."""
         guard_name = str(config.get("auth.default", "api"))
         guard: Mapping[str, Any] = config.section(f"auth.guards.{guard_name}")
-        self.secret: str = str(guard.get("secret", ""))
+        self.secret: str = str(
+            guard.get("secret", "") or config.get("app.key", ""),
+        )
         self.algorithm: str = str(guard.get("algorithm", "HS256"))
         self.ttl: int = int(guard.get("ttl", 3600))
         self.issuer: str = str(guard.get("issuer", "cobalt"))
         if not self.secret:
-            message = "The JWT secret is not configured."
+            message = (
+                "The application key is not configured. "
+                "Run `make key-generate` first."
+            )
             raise RuntimeError(message)
 
     def encode(self, subject: str | int) -> tuple[str, int]:

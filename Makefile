@@ -1,8 +1,8 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help install serve about test lint format typecheck check clean \
-	migrate migrate-rollback migrate-current migrate-history migration seed \
-	queue-work queue-status queue-clear
+	key-generate migrate migrate-rollback migrate-current migrate-history \
+	migration seed queue-work queue-status queue-clear
 
 HOST ?= 127.0.0.1
 PORT ?= 8000
@@ -20,6 +20,9 @@ serve: ## Run the HTTP server (HOST, PORT, RELOAD=1).
 
 about: ## Show the application name and environment.
 	uv run cobalt about
+
+key-generate: ## Generate the application key in .env.
+	uv run cobalt key:generate
 
 test: ## Run the test suite (ARGS="-k queue").
 	uv run pytest -q $(ARGS)

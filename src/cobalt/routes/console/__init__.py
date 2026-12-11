@@ -10,7 +10,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cobalt.config import load_config
+from cobalt.app.support.key import generate_key, write_app_key
+from cobalt.config import ENV_FILE, load_config
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -39,6 +40,16 @@ def about() -> None:
     name = config.get("app.name", "Cobalt")
     environment = config.get("app.env", "local")
     print(f"{name} ({environment})")
+
+
+def key_generate() -> None:
+    """Generate and store a new application key."""
+    write_app_key(
+        ENV_FILE,
+        generate_key(),
+        example=ENV_FILE.parent / ".env.example",
+    )
+    print(f"Application key set successfully in {ENV_FILE}.")
 
 
 def migrate() -> None:
@@ -142,6 +153,7 @@ async def _queue_clear() -> None:
 
 COMMANDS = {
     "about": about,
+    "key:generate": key_generate,
     "migrate": migrate,
     "migrate:rollback": migrate_rollback,
     "db:seed": seed,

@@ -12,6 +12,7 @@ from cobalt.routes.console import (
     _queue_work,
     _seed,
     about,
+    key_generate,
     migrate,
     migrate_rollback,
     queue_clear,
@@ -21,6 +22,8 @@ from cobalt.routes.console import (
 )
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     import pytest
 
 
@@ -37,12 +40,31 @@ def test_commands_are_registered() -> None:
     """Expose every console command by name."""
     assert set(COMMANDS) == {
         "about",
+        "key:generate",
         "migrate",
         "migrate:rollback",
         "db:seed",
         "queue:status",
         "queue:clear",
     }
+
+
+def test_key_generate_writes_an_application_key(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Generate a key and store it in the environment file."""
+    env_file = tmp_path / ".env"
+    env_file.write_text("APP_NAME=Cobalt\nAPP_KEY=\n", encoding="utf-8")
+    monkeypatch.setattr("cobalt.routes.console.ENV_FILE", env_file)
+
+    key_generate()
+
+    content = env_file.read_text(encoding="utf-8")
+    assert "APP_NAME=Cobalt" in content
+    assert "APP_KEY=base64:" in content
+    assert "successfully" in capsys.readouterr().out
 
 
 def test_alembic_config_points_at_project_ini() -> None:
