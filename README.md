@@ -244,6 +244,22 @@ scores = await parallel_map(score_document, documents, max_workers=4)
 
 Both helpers hide their executor management and preserve input order.
 
+## Helpers
+
+Small Laravel-style utilities live in `src/cobalt/app/support/helpers.py`:
+
+```python
+from cobalt.app.support.helpers import abort_if, retry, tap
+
+user = tap(user, lambda record: logger.info("user_loaded", id=record.id))
+payload = retry(3, fetch_payload, delay=0.25)
+abort_if(not user.active, 403, "The account is inactive.")
+```
+
+`retry_async` is the async variant. `once` memoizes a function by its
+arguments, while `blank`, `filled`, `transform`, `head` and `last` cover
+common value handling.
+
 ## Contracts and concerns
 
 Contracts live in `src/cobalt/app/contracts/` and are bound to concrete
