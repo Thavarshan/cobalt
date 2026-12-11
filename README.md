@@ -1,10 +1,12 @@
 # Cobalt
 
+[![CI](https://github.com/Thavarshan/cobalt/actions/workflows/ci.yml/badge.svg)](https://github.com/Thavarshan/cobalt/actions/workflows/ci.yml)
+
 An experimental high-throughput AI workflow engine.
 
 ## Requirements
 
-- Python 3.12 or newer
+- Python 3.12, 3.13, or 3.14
 - [uv](https://docs.astral.sh/uv/)
 
 ## Installation
@@ -51,10 +53,17 @@ The `Makefile` is the entry point for running the application. Run `make` or
 | `make about`               | Show the application name and environment            |
 | `make key-generate`        | Generate the application key in `.env`               |
 | `make test`                | Run the test suite                                   |
+| `make unit-test`           | Run unit tests only                                  |
+| `make integration-test`    | Run integration tests (real Postgres)                |
+| `make coverage`            | Test suite with the 95% branch coverage gate         |
 | `make lint`                | Check code style and imports                         |
 | `make format`              | Fix code style and imports                           |
-| `make typecheck`           | Type-check the source and tests                      |
-| `make check`               | Run lint, formatting, types and tests                |
+| `make types`               | Strict Pyright on production code                    |
+| `make typecheck`           | Strict Mypy on source and tests                      |
+| `make security`            | Bandit, pip-audit, license and secret checks         |
+| `make docker-check`        | Build Docker images and verify `/health`             |
+| `make check`               | Run every mandatory local quality gate               |
+| `make ci`                  | `make check` plus security and pre-commit hooks      |
 | `make migrate`             | Run every pending database migration                 |
 | `make migrate-rollback`    | Roll back the latest migration                       |
 | `make migrate-current`     | Show the current migration                           |
@@ -515,6 +524,25 @@ Run the complete check, including the test suite:
 ```bash
 make check
 ```
+
+## Continuous integration
+
+Every pull request and push to `main` runs `.github/workflows/ci.yml`:
+independent, visible jobs for linting, formatting, docstrings, line
+length, syntax, strict types (Pyright and Mypy), architecture,
+complexity, dead code, duplication, lockfile and workflow policy,
+database migrations, and the full suite on Python 3.12, 3.13, and
+3.14 against a real Postgres. Unit and integration coverage from
+Python 3.12 is combined and must meet the 95% branch-coverage gate.
+Security (Bandit, pip-audit, runtime license policy, secret scan),
+package build, clean wheel-install smoke tests, and a Docker health
+smoke test run in parallel. A final `ci-gate` job succeeds only when
+every other job succeeds.
+
+For branch protection, require the status check
+**`Gate: All mandatory CI checks`** on `main`.
+
+Run the same verification locally with `make ci`.
 
 ## License
 
