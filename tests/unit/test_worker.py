@@ -17,6 +17,7 @@ from cobalt.app.queue.job_repository import JobRepository
 from cobalt.app.queue.worker import QueueWorker
 
 if TYPE_CHECKING:
+    import pytest
     from dishka import AsyncContainer
     from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -290,3 +291,33 @@ async def test_worker_keeps_running_after_processing(
         await task
 
     assert recorder.values == ["hello"]
+
+
+async def test_worker_collects_garbage_periodically(
+    engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Collect garbage after the configured number of jobs."""
+    calls: list[int] = []
+
+    async def fake_collect() -> int:
+        calls.append(1)
+        return 7
+
+    monkeypatch.setattr(
+        "cobalt.app.queue.worker.collect_garbage_async",
+        fake_collect,
+    )
+    recorder = Recorder()
+    await enqueue(engine, RecordingJob(value="hello"))
+    worker = QueueWorker(
+        DatabaseQueue(engine),
+        cast("AsyncContainer", FakeContainer({Recorder: recorder})),
+        concurrency=1,
+        gc_every_jobs=1,
+    )
+
+    await worker.work(once=True)
+
+    assert recorder.values == ["hello"]
+    assert calls == [1]

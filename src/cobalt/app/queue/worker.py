@@ -10,6 +10,7 @@ import structlog
 
 from cobalt.app.jobs.registry import resolve_job
 from cobalt.app.queue.job_resolver import JobResolver
+from cobalt.app.support.garbage import collect_garbage_async
 
 if TYPE_CHECKING:
     from dishka import AsyncContainer
@@ -30,12 +31,15 @@ class QueueWorker:
         *,
         concurrency: int = 4,
         poll_interval: float = 0.5,
+        gc_every_jobs: int = 100,
     ) -> None:
         """Store the queue, container and worker settings."""
         self._queue = queue
         self._container = container
         self._concurrency = max(concurrency, 1)
         self._poll_interval = poll_interval
+        self._gc_every_jobs = max(gc_every_jobs, 1)
+        self._jobs_processed = 0
         self._worker_id = uuid4().hex
 
     async def work(
@@ -88,15 +92,27 @@ class QueueWorker:
                     await job.handle(**dependencies)
         except Exception as exc:
             await self._fail(snapshot, exc)
-            return
+        else:
+            await self._queue.complete(snapshot.id)
+            logger.info(
+                "job_processed",
+                job=snapshot.name,
+                job_id=str(snapshot.id),
+                attempts=snapshot.attempts,
+            )
+        finally:
+            await self._maybe_collect_garbage()
 
-        await self._queue.complete(snapshot.id)
-        logger.info(
-            "job_processed",
-            job=snapshot.name,
-            job_id=str(snapshot.id),
-            attempts=snapshot.attempts,
-        )
+    async def _maybe_collect_garbage(self) -> None:
+        """Periodically collect cyclic garbage in this long-running worker."""
+        self._jobs_processed += 1
+        if self._jobs_processed % self._gc_every_jobs == 0:
+            collected = await collect_garbage_async()
+            logger.info(
+                "garbage_collected",
+                collected=collected,
+                jobs=self._jobs_processed,
+            )
 
     async def _fail(self, snapshot: JobSnapshot, exc: Exception) -> None:
         """Release or discard a job after a failure."""

@@ -42,4 +42,5 @@ class QueueServiceProvider(Provider):
             container,
             concurrency=config.get_int("queue.concurrency", 4),
             poll_interval=config.get_float("queue.poll_interval", 0.5),
+            gc_every_jobs=config.get_int("queue.gc_every_jobs", 100),
         )

@@ -255,6 +255,17 @@ scores = await parallel_map(score_document, documents, max_workers=4)
 
 Both helpers hide their executor management and preserve input order.
 
+## Garbage collection
+
+`cobalt.app.support.garbage` tunes CPython's generational collector from
+`config/gc.yaml` at startup and freezes long-lived startup objects so future
+collections skip them. The queue worker periodically collects cyclic garbage
+off the event loop (`queue.gc_every_jobs`, default 100 processed jobs), and
+the application sweeps once more at shutdown. Per-request collection is
+deliberately not done: short-lived request cycles are handled efficiently by
+the generational collector, and a full collection per request costs more
+than it saves.
+
 ## AI workflows
 
 AI workflows run on LangGraph and LangChain. Queue a run with
@@ -387,15 +398,16 @@ seeders (`src/cobalt/database/seeders/`) populate the database. The
 `UserFactory` and `UserSeeder` are wired to the `User` model and resolved
 from the container.
 
-Write methods (`add`/`save`/`delete`) run in a transaction by default.
-Repositories also expose Laravel-style transactions as an async context
-manager for multi-write operations. Writes commit on success and roll back on error;
-nested blocks use a SAVEPOINT, like Laravel's `DB::transaction`:
+Write methods (`add`/`save`/`delete`) run in a transaction by default,
+managed inside the repository layer. Multi-write repository operations can
+wrap their writes in the same Laravel-style transaction context manager —
+committing on success, rolling back on error, nesting as SAVEPOINTs:
 
 ```python
-async with repository.transaction():
-    user = await repository.add(user)
-    await dispatch(UserRegistered(...))
+# inside a repository method composing several writes
+async with self.transaction():
+    await self.save(first)
+    await self.save(second)
 ```
 
 ## Environment

@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from contextlib import AbstractAsyncContextManager
 
     from cobalt.app.models.user import User
 
@@ -14,9 +13,6 @@ if TYPE_CHECKING:
 @runtime_checkable
 class UserRepository(Protocol):
     """Persistence operations required by the user domain."""
-
-    def transaction(self) -> AbstractAsyncContextManager[None]:
-        """Run the block in a database transaction, committing on success."""
 
     async def find(self, identifier: int) -> User | None:
         """Return the user with ``identifier`` or ``None``."""

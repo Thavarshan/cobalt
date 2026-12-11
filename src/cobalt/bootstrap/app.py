@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from cobalt.app.exceptions.error_handler import default_exception_handlers
 from cobalt.app.http.middleware import MiddlewareClass, default_middleware
+from cobalt.app.support.garbage import collect_garbage, configure_garbage
 from cobalt.bootstrap import create_container
 from cobalt.config import Config, load_config
 from cobalt.routes import api_router
@@ -113,6 +114,7 @@ class Application:
         app.state.container = container
         app.state.config = self.config
         setup_dishka(container, app)
+        configure_garbage(self.config)
         return app
 
     @staticmethod
@@ -122,6 +124,7 @@ class Application:
         yield
         container: AsyncContainer = app.state.container
         await container.close()
+        collect_garbage()
 
 
 async def health_check(request: Request) -> dict[str, str]:

@@ -1,0 +1,5 @@
+enabled: "${GC_ENABLED:-true}"
+freeze_on_start: "${GC_FREEZE_ON_START:-true}"
+threshold0: "${GC_THRESHOLD0:-700}"
+threshold1: "${GC_THRESHOLD1:-10}"
+threshold2: "${GC_THRESHOLD2:-10}"
