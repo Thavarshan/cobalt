@@ -1,0 +1,8 @@
+default: api
+guards:
+  api:
+    driver: jwt
+    secret: change-me-in-production-change-me-in-production
+    algorithm: HS256
+    ttl: 3600
+    issuer: cobalt

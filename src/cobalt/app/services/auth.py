@@ -1,0 +1,84 @@
+"""Authentication service."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from cobalt.app.auth.result import AuthResult
+from cobalt.app.concerns import DispatchesEvents
+from cobalt.app.contracts.event_dispatcher import (  # noqa: TC001 - Dishka reads it
+    EventDispatcher,
+)
+from cobalt.app.contracts.service import Service
+from cobalt.app.contracts.token_service import (  # noqa: TC001 - Dishka reads it
+    TokenService,
+)
+from cobalt.app.contracts.user_manager import (  # noqa: TC001 - Dishka reads it
+    UserManager,
+)
+from cobalt.app.events import UserAuthenticated, UserLoggedOut
+from cobalt.app.exceptions import InvalidTokenError, UserNotFoundError
+
+if TYPE_CHECKING:
+    from cobalt.app.models.user import User
+
+
+class AuthService(Service, DispatchesEvents):
+    """Register and authenticate users, issuing JWT access tokens."""
+
+    def __init__(
+        self,
+        users: UserManager,
+        tokens: TokenService,
+        events: EventDispatcher,
+    ) -> None:
+        """Store the user manager, token issuer and event dispatcher."""
+        self.users: UserManager = users
+        self.tokens: TokenService = tokens
+        self.events: EventDispatcher = events
+
+    async def register(
+        self,
+        *,
+        name: str,
+        email: str,
+        password: str,
+    ) -> AuthResult:
+        """Register a new user and return an access token."""
+        user = await self.users.create(
+            name=name,
+            email=email,
+            password=password,
+        )
+        return self._result(user)
+
+    async def login(self, *, email: str, password: str) -> AuthResult:
+        """Authenticate a user and return an access token."""
+        user = await self.users.authenticate(email=email, password=password)
+        await self.dispatch(
+            UserAuthenticated(user_id=user.id, email=user.email),
+        )
+        return self._result(user)
+
+    async def user_from_token(self, token: str) -> User:
+        """Resolve the user referenced by ``token``."""
+        payload = self.tokens.decode(token)
+        try:
+            user_id = int(str(payload.get("sub")))
+        except (TypeError, ValueError) as exc:
+            raise InvalidTokenError from exc
+        try:
+            return await self.users.get(user_id)
+        except UserNotFoundError as exc:
+            raise InvalidTokenError from exc
+
+    async def logout(self, user: User) -> None:
+        """End the session for ``user``."""
+        await self.dispatch(
+            UserLoggedOut(user_id=user.id, email=user.email),
+        )
+
+    def _result(self, user: User) -> AuthResult:
+        """Issue an access token for ``user``."""
+        token, expires_in = self.tokens.encode(user.id)
+        return AuthResult(user=user, token=token, expires_in=expires_in)

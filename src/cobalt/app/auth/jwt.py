@@ -1,0 +1,55 @@
+"""JSON Web Token helpers."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+import jwt
+
+from cobalt.app.exceptions import InvalidTokenError
+from cobalt.config import Config  # noqa: TC001 - Dishka reads it
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+
+class JwtService:
+    """Issue and verify JSON Web Tokens using the configured guard."""
+
+    def __init__(self, config: Config) -> None:
+        """Read the active JWT guard from ``config``."""
+        guard_name = str(config.get("auth.default", "api"))
+        guard: Mapping[str, Any] = config.section(f"auth.guards.{guard_name}")
+        self.secret: str = str(guard.get("secret", ""))
+        self.algorithm: str = str(guard.get("algorithm", "HS256"))
+        self.ttl: int = int(guard.get("ttl", 3600))
+        self.issuer: str = str(guard.get("issuer", "cobalt"))
+        if not self.secret:
+            message = "The JWT secret is not configured."
+            raise RuntimeError(message)
+
+    def encode(self, subject: str | int) -> tuple[str, int]:
+        """Create a token for ``subject`` and return it with its lifetime."""
+        issued_at = datetime.now(UTC)
+        expires_at = issued_at + timedelta(seconds=self.ttl)
+        payload = {
+            "sub": str(subject),
+            "iat": int(issued_at.timestamp()),
+            "exp": int(expires_at.timestamp()),
+            "iss": self.issuer,
+        }
+        token = jwt.encode(payload, self.secret, algorithm=self.algorithm)
+        return token, self.ttl
+
+    def decode(self, token: str) -> Mapping[str, Any]:
+        """Decode ``token``, raising when it is invalid or expired."""
+        try:
+            return jwt.decode(
+                token,
+                self.secret,
+                algorithms=[self.algorithm],
+                issuer=self.issuer,
+            )
+        except jwt.InvalidTokenError as exc:
+            raise InvalidTokenError from exc

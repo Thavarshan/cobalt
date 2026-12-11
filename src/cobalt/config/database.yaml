@@ -1,0 +1,12 @@
+default: postgres
+echo: false
+connections:
+  postgres:
+    driver: postgresql+psycopg
+    host: 127.0.0.1
+    port: 5432
+    database: cobalt
+    username: jerome
+    password: ""
+    pool_size: 10
+    max_overflow: 20

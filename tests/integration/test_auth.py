@@ -1,0 +1,176 @@
+"""Integration tests for JWT authentication."""
+
+from typing import Any
+
+import httpx
+
+from cobalt.app.auth.jwt import JwtService
+from cobalt.config import Config, load_config
+
+REGISTER: dict[str, str] = {
+    "name": "Ada",
+    "email": "ada@example.com",
+    "password": "password123",
+}
+
+
+def auth_header(token: str) -> dict[str, str]:
+    """Build a bearer authorization header."""
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def register(
+    client: httpx.AsyncClient,
+    **overrides: str,
+) -> dict[str, Any]:
+    """Register a user and return the response body."""
+    response = await client.post(
+        "/api/v1/register",
+        json={**REGISTER, **overrides},
+    )
+    assert response.status_code == 201
+    result: dict[str, Any] = response.json()
+    return result
+
+
+async def test_register_returns_token_and_user(
+    client: httpx.AsyncClient,
+) -> None:
+    """Register a user and return an access token."""
+    body = await register(client)
+
+    assert body["token_type"] == "Bearer"
+    assert body["expires_in"] == 3600
+    assert body["user"]["email"] == "ada@example.com"
+    assert "password" not in body["user"]
+
+
+async def test_register_rejects_duplicate_email(
+    client: httpx.AsyncClient,
+) -> None:
+    """Refuse to register an existing email."""
+    await register(client)
+
+    response = await client.post("/api/v1/register", json=REGISTER)
+
+    assert response.status_code == 422
+    assert response.json()["message"] == (
+        "The email ada@example.com is already registered."
+    )
+
+
+async def test_register_validates_payload(
+    client: httpx.AsyncClient,
+) -> None:
+    """Return Laravel-shaped validation errors."""
+    response = await client.post(
+        "/api/v1/register",
+        json={"name": "", "email": "bad", "password": "short"},
+    )
+
+    assert response.status_code == 422
+    payload = response.json()
+    assert payload["message"] == "The given data was invalid."
+    assert set(payload["errors"]) == {"name", "email", "password"}
+
+
+async def test_login_returns_token(client: httpx.AsyncClient) -> None:
+    """Authenticate valid credentials."""
+    await register(client)
+
+    response = await client.post(
+        "/api/v1/login",
+        json={
+            "email": "ada@example.com",
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["token"]
+
+
+async def test_login_rejects_bad_credentials(
+    client: httpx.AsyncClient,
+) -> None:
+    """Reject a login with the wrong password."""
+    await register(client)
+
+    response = await client.post(
+        "/api/v1/login",
+        json={
+            "email": "ada@example.com",
+            "password": "wrong-password",
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["message"] == (
+        "These credentials do not match our records."
+    )
+
+
+async def test_me_returns_current_user(client: httpx.AsyncClient) -> None:
+    """Return the user referenced by the token."""
+    body = await register(client)
+
+    response = await client.get(
+        "/api/v1/me",
+        headers=auth_header(body["token"]),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["email"] == "ada@example.com"
+
+
+async def test_me_requires_authentication(
+    client: httpx.AsyncClient,
+) -> None:
+    """Reject a request without a bearer token."""
+    response = await client.get("/api/v1/me")
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+async def test_me_rejects_invalid_token(client: httpx.AsyncClient) -> None:
+    """Reject a token that cannot be verified."""
+    response = await client.get(
+        "/api/v1/me",
+        headers=auth_header("not-a-token"),
+    )
+
+    assert response.status_code == 401
+
+
+async def test_me_rejects_expired_token(client: httpx.AsyncClient) -> None:
+    """Reject a token whose lifetime has elapsed."""
+    guard = load_config().section("auth.guards.api")
+    expired = Config(
+        {
+            "auth": {
+                "default": "api",
+                "guards": {"api": {**guard, "ttl": -1}},
+            },
+        },
+    )
+    token, _ = JwtService(expired).encode(1)
+
+    response = await client.get(
+        "/api/v1/me",
+        headers=auth_header(token),
+    )
+
+    assert response.status_code == 401
+
+
+async def test_logout(client: httpx.AsyncClient) -> None:
+    """End an authenticated request."""
+    body = await register(client)
+
+    response = await client.post(
+        "/api/v1/logout",
+        headers=auth_header(body["token"]),
+    )
+
+    assert response.status_code == 204

@@ -1,0 +1,32 @@
+cors:
+  allow_origins:
+    - "*"
+  allow_methods:
+    - "*"
+  allow_headers:
+    - "*"
+  expose_headers: []
+  allow_credentials: false
+  max_age: 600
+
+profiling:
+  enabled: true
+  slow_request_ms: 500
+  header: Server-Timing
+
+json:
+  ignore_paths:
+    - /docs
+    - /redoc
+    - /openapi.json
+
+auth:
+  protected_paths:
+    - /api/v1
+  public_paths:
+    - /up
+    - /docs
+    - /redoc
+    - /openapi.json
+    - /api/v1/register
+    - /api/v1/login

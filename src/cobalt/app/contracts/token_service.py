@@ -1,0 +1,19 @@
+"""Token service contract."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+
+@runtime_checkable
+class TokenService(Protocol):
+    """Encode and decode access tokens."""
+
+    def encode(self, user_id: int) -> tuple[str, int]:
+        """Return an access token and its lifetime in seconds."""
+
+    def decode(self, token: str) -> Mapping[str, Any]:
+        """Return the token claims, raising when invalid."""

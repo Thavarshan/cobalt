@@ -1,0 +1,50 @@
+"""Database service provider."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator  # noqa: TC003 - Dishka reads it
+
+from dishka import Provider, Scope, provide
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    create_async_engine,
+)
+
+from cobalt.config import Config  # noqa: TC001 - Dishka reads it
+from cobalt.database import build_database_url
+from cobalt.database.factories.user import UserFactory
+from cobalt.database.seeders.database_seeder import DatabaseSeeder
+from cobalt.database.seeders.users import UserSeeder
+
+
+class DatabaseServiceProvider(Provider):
+    """Binds the database engine and request-scoped sessions."""
+
+    @provide(scope=Scope.APP)
+    def engine(self, config: Config) -> AsyncEngine:
+        """Create the shared async engine from configuration."""
+        name = config.get("database.default", "postgres")
+        connection = config.get(f"database.connections.{name}")
+        return create_async_engine(
+            build_database_url(connection),
+            echo=bool(config.get("database.echo", False)),
+            pool_size=int(connection["pool_size"]),
+            max_overflow=int(connection["max_overflow"]),
+            pool_pre_ping=True,
+        )
+
+    @provide(scope=Scope.REQUEST)
+    async def session(self, engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
+        """Open a request-scoped session, committing on success."""
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            try:
+                yield session
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
+
+    user_factory = provide(UserFactory, scope=Scope.REQUEST)
+    user_seeder = provide(UserSeeder, scope=Scope.REQUEST)
+    database_seeder = provide(DatabaseSeeder, scope=Scope.REQUEST)

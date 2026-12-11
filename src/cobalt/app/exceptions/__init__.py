@@ -1,0 +1,21 @@
+"""Application exceptions."""
+
+from cobalt.app.exceptions.application_error import ApplicationError
+from cobalt.app.exceptions.authentication_error import AuthenticationError
+from cobalt.app.exceptions.email_already_registered_error import (
+    EmailAlreadyRegisteredError,
+)
+from cobalt.app.exceptions.invalid_credentials_error import (
+    InvalidCredentialsError,
+)
+from cobalt.app.exceptions.invalid_token_error import InvalidTokenError
+from cobalt.app.exceptions.user_not_found_error import UserNotFoundError
+
+__all__ = [
+    "ApplicationError",
+    "AuthenticationError",
+    "EmailAlreadyRegisteredError",
+    "InvalidCredentialsError",
+    "InvalidTokenError",
+    "UserNotFoundError",
+]

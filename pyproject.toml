@@ -1,0 +1,189 @@
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cobalt"
+version = "0.1.0"
+description = "An experimental high-throughput AI workflow engine."
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+authors = [{ name = "Thavarshan", email = "tjthavarshan@gmail.com" }]
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+dependencies = [
+  # Core
+  "anyio>=4.8,<5.0",
+  "fastapi>=0.115,<1.0",
+  "httpx>=0.28,<1.0",
+  "orjson>=3.10,<4.0",
+  "pydantic-settings>=2.7,<3.0",
+  "tenacity>=9.0,<10.0",
+  "structlog>=25.1,<26.0",
+  "pydantic>=2.14.4",
+  "dotty-dictionary>=1.2.1",
+  # AI workflow orchestration
+  "langgraph>=1.0,<2.0",
+  "langsmith>=0.14.9,<1.0",
+  # LLM integrations
+  "langchain-openai>=1.0,<2.0",
+  "openai>=2.0,<3.0",
+  # HTTP application server
+  "uvicorn[standard]>=0.34,<1.0",
+  # Database and workflow persistence
+  "alembic>=1.14,<2.0",
+  "langgraph-checkpoint-postgres>=3.0,<4.0",
+  "psycopg[binary,pool]>=3.2,<4.0",
+  "sqlalchemy[asyncio]>=2.0,<3.0",
+  # Distributed execution
+  "taskiq>=0.11,<1.0",
+  "taskiq-redis>=1.0,<2.0",
+  # Caching and coordination
+  "redis>=5.2,<7.0",
+  # Data processing
+  "numpy>=2.0,<3.0",
+  "polars>=1.20,<2.0",
+  "pyarrow>=19.0,<25.0",
+  # Monitoring and observability
+  "opentelemetry-api>=1.30,<2.0",
+  "opentelemetry-sdk>=1.30,<2.0",
+  "opentelemetry-instrumentation-fastapi>=0.51b0",
+  "opentelemetry-instrumentation-httpx>=0.51b0",
+  "opentelemetry-instrumentation-sqlalchemy>=0.51b0",
+  "prometheus-client>=0.21,<1.0",
+  "bcrypt>=5.1.0",
+  "dishka>=1.10.1",
+  "faker>=30,<40",
+  "pyjwt>=2.9,<3.0",
+]
+
+[project.scripts]
+cobalt = "cobalt.__main__:main"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.14,<2.0",
+  "pip-audit>=2.10,<3.0",
+  "pre-commit>=4.0,<5.0",
+  "pytest>=8.0,<10.0",
+  "pytest-asyncio>=0.25,<2.0",
+  "pytest-cov>=6.0,<8.0",
+  "pytest-benchmark>=5.0,<6.0",
+  "pytest-timeout>=2.3,<3.0",
+  "hypothesis>=6.120,<7.0",
+  "respx>=0.22,<1.0",
+  "testcontainers>=4.9,<5.0",
+  "ruff>=0.11,<1.0",
+  "types-pyyaml>=6.0,<7.0",
+  "aiosqlite>=0.20,<1.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cobalt"]
+
+# ---------------------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+  "-ra",
+  "--strict-markers",
+  "--strict-config",
+  "--cov=cobalt",
+  "--cov-branch",
+  "--cov-report=term-missing",
+  "--cov-report=xml",
+  "--cov-fail-under=95",
+]
+markers = [
+  "integration: requires external infrastructure or services",
+  "performance: performance and load-related tests",
+]
+
+# ---------------------------------------------------------------------------
+# Coverage
+# ---------------------------------------------------------------------------
+
+[tool.coverage.run]
+branch = true
+source = ["cobalt"]
+omit = ["tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 95
+
+# ---------------------------------------------------------------------------
+# Ruff
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 80
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "F",
+  "I",
+  "B",
+  "UP",
+  "D",
+  "N",
+  "SIM",
+  "TCH",
+  "RUF",
+  "PERF",
+  "S",
+  "C4",
+]
+extend-select = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+# ---------------------------------------------------------------------------
+# Mypy
+# ---------------------------------------------------------------------------
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+exclude = [".venv", "build", "dist"]
+
+# ---------------------------------------------------------------------------
+# Build
+# ---------------------------------------------------------------------------
+
+[tool.hatch.build]
+include = ["src/cobalt/**/*.py"]
