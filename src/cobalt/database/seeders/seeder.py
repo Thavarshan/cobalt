@@ -1,4 +1,4 @@
-"""Base seeder abstraction."""
+"""Base database seeder."""
 
 from abc import ABC, abstractmethod
 

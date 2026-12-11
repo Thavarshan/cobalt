@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+from cobalt.app.rules import EMAIL_PATTERN
 
 
 class StoreUserRequest(BaseModel):

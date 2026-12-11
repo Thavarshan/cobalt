@@ -15,6 +15,7 @@ from cobalt.app.http.middleware.force_json import (
     is_json_content_type,
 )
 from cobalt.app.http.middleware.profiling import ProfilingMiddleware
+from cobalt.app.support.path import matches_path
 from cobalt.config import Config
 
 if TYPE_CHECKING:
@@ -74,6 +75,15 @@ def test_json_content_type() -> None:
     assert is_json_content_type("application/json; charset=utf-8")
     assert is_json_content_type("application/vnd.api+json")
     assert not is_json_content_type("text/plain")
+
+
+def test_matches_path_accepts_exact_and_nested_paths() -> None:
+    """Match a prefix itself and any path below it."""
+    assert matches_path("/v1/users", ["/v1"])
+    assert matches_path("/v1", ["/v1"])
+    assert matches_path("/v1/", ["/v1"])
+    assert not matches_path("/v2/users", ["/v1"])
+    assert not matches_path("/v1/users", [])
 
 
 def test_accepts_json() -> None:

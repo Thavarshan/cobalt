@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING
 
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from cobalt.app.auth.guards import resolve_user, token_from_request
+from cobalt.app.auth.guards import resolve_user
+from cobalt.app.contracts.authenticator import Authenticator
 from cobalt.app.exceptions import AuthenticationError
 from cobalt.app.exceptions.error_handler import default_error_handler
+from cobalt.app.support.path import matches_path
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -34,7 +36,10 @@ class AuthenticateMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         try:
-            await resolve_user(request, token_from_request(request))
+            auth: Authenticator = await request.state.dishka_container.get(
+                Authenticator,
+            )
+            await resolve_user(request, auth)
         except AuthenticationError as exc:
             return await default_error_handler.handle(request, exc)
         return await call_next(request)
@@ -42,25 +47,15 @@ class AuthenticateMiddleware(BaseHTTPMiddleware):
     @staticmethod
     def _is_public(request: Request) -> bool:
         """Return whether the request path is configured as public."""
-        public_paths = request.app.state.config.get(
-            "http.auth.public_paths",
-            [],
-        )
-        return any(
-            request.url.path == path
-            or request.url.path.startswith(path.rstrip("/") + "/")
-            for path in public_paths
+        return matches_path(
+            request.url.path,
+            request.app.state.config.get("http.auth.public_paths", []),
         )
 
     @staticmethod
     def _is_protected(request: Request) -> bool:
         """Return whether the request path is configured as protected."""
-        protected_paths = request.app.state.config.get(
-            "http.auth.protected_paths",
-            [],
-        )
-        return any(
-            request.url.path == path
-            or request.url.path.startswith(path.rstrip("/") + "/")
-            for path in protected_paths
+        return matches_path(
+            request.url.path,
+            request.app.state.config.get("http.auth.protected_paths", []),
         )

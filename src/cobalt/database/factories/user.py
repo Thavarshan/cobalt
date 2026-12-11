@@ -5,9 +5,11 @@ from __future__ import annotations
 from typing import Any
 from uuid import uuid4
 
-from cobalt.app.contracts.factory import Factory
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002 - Dishka reads it
+
+from cobalt.app.contracts.hasher import Hasher  # noqa: TC001 - Dishka reads it
 from cobalt.app.models.user import User
-from cobalt.app.support.hashing import hash_password
+from cobalt.database.factories.factory import Factory
 
 
 class UserFactory(Factory[User]):
@@ -15,10 +17,15 @@ class UserFactory(Factory[User]):
 
     model = User
 
+    def __init__(self, session: AsyncSession, hasher: Hasher) -> None:
+        """Store the session, hasher and faker generator."""
+        super().__init__(session)
+        self.hasher = hasher
+
     def definition(self) -> dict[str, Any]:
         """Return default attributes for a user."""
         return {
             "name": self.faker.name(),
             "email": f"{uuid4().hex}@example.com",
-            "password": hash_password("password"),
+            "password": self.hasher.hash("password"),
         }

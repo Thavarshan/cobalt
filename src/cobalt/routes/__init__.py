@@ -8,9 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends
-
-from cobalt.app.auth.guards import authenticate
+from fastapi import APIRouter
 
 if TYPE_CHECKING:
     ControllerAction = tuple[type[Any], str]
@@ -27,77 +25,59 @@ class Route:
         self,
         path: str,
         action: ControllerAction,
-        *,
-        auth: bool = False,
         **options: Any,
     ) -> None:
         """Register a ``GET`` route for a controller action."""
-        self._add("GET", path, action, auth=auth, **options)
+        self._add("GET", path, action, **options)
 
     def post(
         self,
         path: str,
         action: ControllerAction,
-        *,
-        auth: bool = False,
         **options: Any,
     ) -> None:
         """Register a ``POST`` route for a controller action."""
-        self._add("POST", path, action, auth=auth, **options)
+        self._add("POST", path, action, **options)
 
     def put(
         self,
         path: str,
         action: ControllerAction,
-        *,
-        auth: bool = False,
         **options: Any,
     ) -> None:
         """Register a ``PUT`` route for a controller action."""
-        self._add("PUT", path, action, auth=auth, **options)
+        self._add("PUT", path, action, **options)
 
     def patch(
         self,
         path: str,
         action: ControllerAction,
-        *,
-        auth: bool = False,
         **options: Any,
     ) -> None:
         """Register a ``PATCH`` route for a controller action."""
-        self._add("PATCH", path, action, auth=auth, **options)
+        self._add("PATCH", path, action, **options)
 
     def delete(
         self,
         path: str,
         action: ControllerAction,
-        *,
-        auth: bool = False,
         **options: Any,
     ) -> None:
         """Register a ``DELETE`` route for a controller action."""
-        self._add("DELETE", path, action, auth=auth, **options)
+        self._add("DELETE", path, action, **options)
 
     def _add(
         self,
         method: str,
         path: str,
         action: ControllerAction,
-        *,
-        auth: bool,
         **options: Any,
     ) -> None:
         """Bind ``action`` to ``path`` and add it to the router."""
         controller, action_name = action
-        endpoint = getattr(controller(), action_name)
-        dependencies = list(options.pop("dependencies", ()))
-        if auth:
-            dependencies.append(Depends(authenticate))
-        if dependencies:
-            options["dependencies"] = dependencies
         self._router.add_api_route(
             path,
-            endpoint,
+            getattr(controller(), action_name),
             methods=[method],
             **options,
         )

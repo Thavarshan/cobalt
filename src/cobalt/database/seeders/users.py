@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from cobalt.app.contracts.seeder import Seeder
 from cobalt.database.factories.user import (  # noqa: TC001 - Dishka reads it
     UserFactory,
 )
+from cobalt.database.seeders.seeder import Seeder
 
 
 class UserSeeder(Seeder):

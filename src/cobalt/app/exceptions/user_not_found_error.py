@@ -11,7 +11,12 @@ class UserNotFoundError(ApplicationError):
     status_code: ClassVar[int] = 404
     code: ClassVar[str] = "user_not_found"
 
-    def __init__(self, user_id: int) -> None:
-        """Build the error for ``user_id``."""
+    def __init__(self, user_id: int | None = None) -> None:
+        """Build the error for ``user_id``, when one is known."""
         self.user_id = user_id
-        super().__init__(f"User {user_id} not found.")
+        message = (
+            f"User {user_id} not found."
+            if user_id is not None
+            else "User not found."
+        )
+        super().__init__(message)

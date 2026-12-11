@@ -6,9 +6,6 @@ from cobalt.app.actions.delete_user import DeleteUserAction
 from cobalt.app.actions.login import LoginUserAction
 from cobalt.app.actions.register_user import RegisterUserAction
 from cobalt.app.actions.update_user import UpdateUserAction
-from cobalt.app.http.requests.login_user import LoginUserRequest
-from cobalt.app.http.requests.store_user import StoreUserRequest
-from cobalt.app.http.requests.update_user import UpdateUserRequest
 from cobalt.config import Config
 from tests.unit.fakes import (
     RecordingDispatcher,
@@ -32,7 +29,7 @@ async def test_update_user_action(
 
     updated = await action.execute(
         user.id,
-        UpdateUserRequest(name="Ada Lovelace"),
+        name="Ada Lovelace",
     )
 
     assert updated.name == "Ada Lovelace"
@@ -67,11 +64,9 @@ async def test_register_user_action(
     )
 
     result = await action.execute(
-        StoreUserRequest(
-            name="Ada",
-            email="ada@example.com",
-            password="password123",
-        ),
+        name="Ada",
+        email="ada@example.com",
+        password="password123",
     )
 
     assert result.user.email == "ada@example.com"
@@ -93,10 +88,8 @@ async def test_login_user_action(
     action = LoginUserAction(auth)
 
     result = await action.execute(
-        LoginUserRequest(
-            email="ada@example.com",
-            password="password123",
-        ),
+        email="ada@example.com",
+        password="password123",
     )
 
     assert result.token

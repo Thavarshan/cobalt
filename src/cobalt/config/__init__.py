@@ -38,7 +38,7 @@ class Config:
         return self._values.get(key, default)
 
     def section(self, name: str) -> dict[str, Any]:
-        """Return a whole top-level config section."""
+        """Return the mapping at ``name`` using dot notation."""
         return cast("dict[str, Any]", dict(self._values.get(name, {})))
 
 

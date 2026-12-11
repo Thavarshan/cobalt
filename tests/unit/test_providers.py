@@ -11,6 +11,7 @@ from cobalt.app.contracts import (
     Authenticator,
     Broadcaster,
     EventDispatcher,
+    Hasher,
     JobDispatcher,
     Mailer,
     Notifier,
@@ -52,6 +53,8 @@ from cobalt.app.services.user import UserService
 from cobalt.app.support.hashing import BcryptHasher
 from cobalt.bootstrap import create_container
 from cobalt.config import Config, load_config
+from cobalt.database.factories.user import UserFactory
+from cobalt.database.seeders.database_seeder import DatabaseSeeder
 from tests.unit.fakes import (
     RecordingBroadcaster,
     RecordingDispatcher,
@@ -286,9 +289,39 @@ async def test_container_resolves_contracts() -> None:
         await container.close()
 
 
+async def test_container_token_service_matches_protocol() -> None:
+    """Call the resolved token service using the contract's keyword name."""
+    container = create_container()
+    try:
+        async with container() as request_container:
+            tokens = await request_container.get(TokenService)
+
+            token, expires_in = tokens.encode(user_id=42)
+
+            assert expires_in == 3600
+            assert tokens.decode(token)["sub"] == "42"
+    finally:
+        await container.close()
+
+
 def test_config_type_is_reusable() -> None:
     """Expose the configuration type used by providers."""
     assert isinstance(load_config(), Config)
+
+
+async def test_container_resolves_database_seeder() -> None:
+    """Resolve the seeder graph, including the hasher dependency."""
+    container = create_container()
+    try:
+        async with container() as request_container:
+            seeder = await request_container.get(DatabaseSeeder)
+            factory = await request_container.get(UserFactory)
+
+            assert isinstance(seeder, DatabaseSeeder)
+            assert isinstance(factory, UserFactory)
+            assert isinstance(factory.hasher, Hasher)
+    finally:
+        await container.close()
 
 
 def test_queue_provider_builds_queue(engine: AsyncEngine) -> None:

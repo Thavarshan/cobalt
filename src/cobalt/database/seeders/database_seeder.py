@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from cobalt.app.contracts.seeder import Seeder
+from cobalt.database.seeders.seeder import Seeder
 from cobalt.database.seeders.users import (  # noqa: TC001 - Dishka reads it
     UserSeeder,
 )

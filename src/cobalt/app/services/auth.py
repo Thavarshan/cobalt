@@ -9,7 +9,6 @@ from cobalt.app.concerns import DispatchesEvents
 from cobalt.app.contracts.event_dispatcher import (  # noqa: TC001 - Dishka reads it
     EventDispatcher,
 )
-from cobalt.app.contracts.service import Service
 from cobalt.app.contracts.token_service import (  # noqa: TC001 - Dishka reads it
     TokenService,
 )
@@ -23,7 +22,7 @@ if TYPE_CHECKING:
     from cobalt.app.models.user import User
 
 
-class AuthService(Service, DispatchesEvents):
+class AuthService(DispatchesEvents):
     """Register and authenticate users, issuing JWT access tokens."""
 
     def __init__(

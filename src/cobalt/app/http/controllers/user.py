@@ -38,7 +38,12 @@ class UserController:
     ) -> UserResource:
         """Update a user."""
         return UserResource.model_validate(
-            await action.execute(user_id, request),
+            await action.execute(
+                user_id,
+                name=request.name,
+                email=request.email,
+                password=request.password,
+            ),
         )
 
     async def destroy(

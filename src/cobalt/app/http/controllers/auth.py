@@ -23,7 +23,13 @@ class AuthController:
         action: FromDishka[RegisterUserAction],
     ) -> AuthResource:
         """Register a user and return an access token."""
-        return AuthResource.from_result(await action.execute(request))
+        return AuthResource.from_result(
+            await action.execute(
+                name=request.name,
+                email=request.email,
+                password=request.password,
+            ),
+        )
 
     async def login(
         self,
@@ -31,7 +37,12 @@ class AuthController:
         action: FromDishka[LoginUserAction],
     ) -> AuthResource:
         """Authenticate a user and return an access token."""
-        return AuthResource.from_result(await action.execute(request))
+        return AuthResource.from_result(
+            await action.execute(
+                email=request.email,
+                password=request.password,
+            ),
+        )
 
     async def me(self, user: FromDishka[User]) -> UserResource:
         """Return the authenticated user."""

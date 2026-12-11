@@ -9,7 +9,6 @@ from cobalt.app.contracts.event_dispatcher import (  # noqa: TC001 - Dishka read
     EventDispatcher,
 )
 from cobalt.app.contracts.hasher import Hasher  # noqa: TC001 - Dishka reads it
-from cobalt.app.contracts.service import Service
 from cobalt.app.contracts.user_repository import (  # noqa: TC001 - Dishka reads it
     UserRepository,
 )
@@ -25,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
-class UserService(Service, DispatchesEvents):
+class UserService(DispatchesEvents):
     """Business logic for managing users."""
 
     def __init__(
@@ -124,5 +123,5 @@ class UserService(Service, DispatchesEvents):
     @staticmethod
     def _require(user: User | None, user_id: int | None = None) -> User:
         if user is None:
-            raise UserNotFoundError(user_id or 0)
+            raise UserNotFoundError(user_id)
         return user

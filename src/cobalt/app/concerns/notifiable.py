@@ -6,6 +6,9 @@ class Notifiable:
 
     @property
     def notification_email(self) -> str:
-        """Return the notification email address."""
-        message = "Notifiable models must define notification_email."
-        raise NotImplementedError(message)
+        """Return the model's notification email address."""
+        email = getattr(self, "email", None)
+        if not isinstance(email, str):
+            message = "Notifiable models must define an email address."
+            raise NotImplementedError(message)
+        return email

@@ -116,7 +116,9 @@ configured from `src/cobalt/config/http.yaml`:
 - `ProfilingMiddleware` — adds a `Server-Timing` header and logs slow requests.
 - `RequestLogMiddleware` — structured request logging.
 - `ForceJsonMiddleware` — rejects browser/HTML requests with `406` and non-JSON bodies with `415`.
-- `AuthenticateMiddleware` — enforces bearer authentication on configured protected prefixes, with public paths exempted.
+- `AuthenticateMiddleware` — enforces bearer authentication on configured protected prefixes, with public paths exempted. This is the single entry point for request authentication; token decoding is cached on the request so route dependencies reuse the same user.
+
+Authentication is applied centrally from `src/cobalt/config/http.yaml`: paths under `/v1` are protected except the configured public paths (`/v1/register`, `/v1/login`, and the documentation/health routes). Route definitions therefore stay focused on paths and controller actions, while the middleware owns the security boundary.
 
 ## Error handling
 
@@ -260,10 +262,36 @@ abort_if(not user.active, 403, "The account is inactive.")
 arguments, while `blank`, `filled`, `transform`, `head` and `last` cover
 common value handling.
 
+For expected failures, `attempt` awaits a value and returns the outcome as
+data instead of raising. The caller names the failures to catch; anything
+else (including programming errors and task cancellation) propagates:
+
+```python
+from cobalt.app.support.attempt import Err, Ok, attempt
+
+match await attempt(fetch_user(user_id), catch=TimeoutError):
+    case Ok(user):
+        print(user.name)
+    case Err(error):
+        logger.warning("User lookup timed out", exc_info=error)
+```
+
+`Ok` and `Err` are distinct types, so a successful `None` can never be
+mistaken for a failure. This is similar to Laravel's `rescue()`, except it
+returns the error rather than a fallback value. If the handling is used only
+once, a plain `try`/`except` is simpler and more idiomatic Python.
+
+Shared validation patterns live separately from the HTTP layer in
+`src/cobalt/app/rules/`, so request payloads do not import rules from each
+other.
+
 ## Contracts and concerns
 
 Contracts live in `src/cobalt/app/contracts/` and are bound to concrete
-implementations in the service providers:
+implementations in the service providers. Only interfaces and protocols live
+here; reusable base classes such as `Factory` and `Seeder` live with the
+database layer they support (`database/factories/factory.py` and
+`database/seeders/seeder.py`). The default bindings are:
 
 | Contract            | Default implementation  |
 | ------------------- | ----------------------- |
@@ -357,9 +385,10 @@ The layout follows a layered application structure:
 | `src/cobalt/bootstrap/app.py`          | Application builder                                      |
 | `src/cobalt/bootstrap/providers.py`    | Registered providers                                     |
 | `src/cobalt/config/*.yaml`             | Configuration files                                      |
-| `src/cobalt/routes/v1/__init__.py` | API routes                                               |
+| `src/cobalt/routes/api/v1/__init__.py` | API routes                                          |
 | `src/cobalt/routes/console/`           | Console commands                                         |
 | `src/cobalt/app/http/controllers/`     | Controllers                                              |
+| `src/cobalt/app/rules/`                | Shared validation rules                                  |
 | `src/cobalt/app/http/requests/`        | Validated request payloads                               |
 | `src/cobalt/app/http/resources/`       | API resources                                            |
 | `src/cobalt/app/http/middleware/`      | HTTP middleware                                          |
@@ -378,7 +407,7 @@ The layout follows a layered application structure:
 | `src/cobalt/app/mail/`                 | Mail messages and transports                             |
 | `src/cobalt/app/notifications/`        | User notifications                                       |
 | `src/cobalt/app/broadcasting/`         | Realtime broadcast transports                            |
-| `src/cobalt/app/support/`              | Keys, hashing and concurrency helpers                    |
+| `src/cobalt/app/support/`              | Keys, hashing, paths, attempt and concurrency helpers    |
 | `src/cobalt/app/models/`               | ORM models                                               |
 | `src/cobalt/database/`                 | Migrations, factories, seeders                           |
 | `alembic.ini`                          | Alembic configuration                                    |

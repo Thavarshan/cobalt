@@ -34,12 +34,12 @@ class JwtService:
             )
             raise RuntimeError(message)
 
-    def encode(self, subject: str | int) -> tuple[str, int]:
-        """Create a token for ``subject`` and return it with its lifetime."""
+    def encode(self, user_id: int) -> tuple[str, int]:
+        """Create a token for ``user_id`` and return it with its lifetime."""
         issued_at = datetime.now(UTC)
         expires_at = issued_at + timedelta(seconds=self.ttl)
         payload = {
-            "sub": str(subject),
+            "sub": str(user_id),
             "iat": int(issued_at.timestamp()),
             "exp": int(expires_at.timestamp()),
             "iss": self.issuer,

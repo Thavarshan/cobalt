@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from cobalt.app.exceptions.error_handler import default_error_handler
+from cobalt.app.support.path import matches_path
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -88,9 +89,7 @@ class ForceJsonMiddleware(BaseHTTPMiddleware):
     @staticmethod
     def _is_ignored(request: Request) -> bool:
         """Return whether the path is exempt from JSON enforcement."""
-        ignored = request.app.state.config.get("http.json.ignore_paths", [])
-        return any(
-            request.url.path == path
-            or request.url.path.startswith(path.rstrip("/") + "/")
-            for path in ignored
+        return matches_path(
+            request.url.path,
+            request.app.state.config.get("http.json.ignore_paths", []),
         )

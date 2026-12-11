@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cobalt.app.models.user import User
-from cobalt.app.support.hashing import verify_password
+from cobalt.app.support.hashing import BcryptHasher, verify_password
 from cobalt.database.factories.user import UserFactory
 from cobalt.database.seeders.database_seeder import DatabaseSeeder
 from cobalt.database.seeders.users import UserSeeder
@@ -20,7 +20,7 @@ async def test_factory_make_builds_unsaved_user(
     session: AsyncSession,
 ) -> None:
     """Build an unsaved user with generated attributes."""
-    factory = UserFactory(session)
+    factory = UserFactory(session, BcryptHasher())
 
     user = factory.make()
 
@@ -31,7 +31,7 @@ async def test_factory_make_builds_unsaved_user(
 
 async def test_factory_creates_users(session: AsyncSession) -> None:
     """Persist one or many users through the factory."""
-    factory = UserFactory(session)
+    factory = UserFactory(session, BcryptHasher())
 
     user = await factory.create()
     many = await factory.create_many(2)
@@ -43,7 +43,7 @@ async def test_factory_creates_users(session: AsyncSession) -> None:
 
 async def test_user_seeder_creates_users(session: AsyncSession) -> None:
     """Seed ten users through the user seeder."""
-    seeder = UserSeeder(UserFactory(session))
+    seeder = UserSeeder(UserFactory(session, BcryptHasher()))
 
     await seeder.run()
 
@@ -54,7 +54,9 @@ async def test_database_seeder_runs_user_seeder(
     session: AsyncSession,
 ) -> None:
     """Run the default database seeder."""
-    seeder = DatabaseSeeder(UserSeeder(UserFactory(session)))
+    seeder = DatabaseSeeder(
+        UserSeeder(UserFactory(session, BcryptHasher())),
+    )
 
     await seeder.run()
 

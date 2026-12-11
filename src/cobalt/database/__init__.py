@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase
 
 if TYPE_CHECKING:
@@ -16,11 +17,11 @@ class Base(DeclarativeBase):
 
 def build_database_url(connection: Mapping[str, Any]) -> str:
     """Build a SQLAlchemy URL from a connection configuration mapping."""
-    driver = connection["driver"]
-    username = connection["username"]
-    password = connection.get("password")
-    credentials = f"{username}:{password}" if password else username
-    host = connection["host"]
-    port = connection["port"]
-    database = connection["database"]
-    return f"{driver}://{credentials}@{host}:{port}/{database}"
+    return URL.create(
+        drivername=str(connection["driver"]),
+        username=str(connection["username"]),
+        password=connection.get("password") or None,
+        host=str(connection["host"]),
+        port=int(connection["port"]),
+        database=str(connection["database"]),
+    ).render_as_string(hide_password=False)

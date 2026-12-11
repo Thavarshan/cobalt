@@ -17,6 +17,14 @@ def test_user_not_found_error() -> None:
     assert str(error) == "User 7 not found."
 
 
+def test_user_not_found_error_without_identifier() -> None:
+    """Use a general message when no identifier is known."""
+    error = UserNotFoundError()
+
+    assert error.user_id is None
+    assert str(error) == "User not found."
+
+
 def test_email_already_registered_error() -> None:
     """Expose the duplicate address in the message."""
     error = EmailAlreadyRegisteredError("user@example.com")

@@ -5,7 +5,6 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from fastapi.routing import APIRoute
 
-from cobalt.app.auth.guards import authenticate
 from cobalt.routes import Route
 
 
@@ -61,26 +60,16 @@ def test_passes_through_route_options() -> None:
     assert registered.tags == ["example"]
 
 
-def test_auth_appends_guard_dependency() -> None:
-    """Attach the authentication guard when requested."""
+def test_passes_through_route_dependencies() -> None:
+    """Forward supplied dependencies to the route."""
     router = APIRouter()
     route = Route(router)
-    existing = Depends(authenticate)
+    dependency: Any = Depends(lambda: None)
 
     route.get(
         "/a",
         (DummyController, "index"),
-        auth=True,
-        dependencies=[existing],
+        dependencies=[dependency],
     )
-    route.get("/b", (DummyController, "index"))
 
-    protected = registered_route(router)
-    dependencies: list[Any] = protected.dependencies
-    assert len(dependencies) == 2
-    assert dependencies[0] is existing
-    assert dependencies[1].dependency is authenticate
-
-    public = router.routes[1]
-    assert isinstance(public, APIRoute)
-    assert public.dependencies == []
+    assert registered_route(router).dependencies == [dependency]

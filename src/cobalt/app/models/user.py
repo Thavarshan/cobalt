@@ -16,8 +16,3 @@ class User(HasTimestamps, Notifiable, Base):
     name: Mapped[str] = mapped_column(String(255))
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password: Mapped[str] = mapped_column(String(255))
-
-    @property
-    def notification_email(self) -> str:
-        """Return the user's notification address."""
-        return self.email

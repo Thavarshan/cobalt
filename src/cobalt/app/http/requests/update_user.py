@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from cobalt.app.http.requests.store_user import EMAIL_PATTERN
+from cobalt.app.rules import EMAIL_PATTERN
 
 
 class UpdateUserRequest(BaseModel):

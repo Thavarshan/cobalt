@@ -9,12 +9,11 @@ from cobalt.app.contracts.user_manager import (  # noqa: TC001 - Dishka reads it
 )
 
 if TYPE_CHECKING:
-    from cobalt.app.http.requests.update_user import UpdateUserRequest
     from cobalt.app.models.user import User
 
 
 class UpdateUserAction:
-    """Update a user from validated request data."""
+    """Update a user from values supplied by any delivery layer."""
 
     def __init__(self, users: UserManager) -> None:
         """Store the user manager."""
@@ -23,12 +22,15 @@ class UpdateUserAction:
     async def execute(
         self,
         user_id: int,
-        request: UpdateUserRequest,
+        *,
+        name: str | None = None,
+        email: str | None = None,
+        password: str | None = None,
     ) -> User:
         """Update and return the user."""
         return await self.users.update(
             user_id,
-            name=request.name,
-            email=request.email,
-            password=request.password,
+            name=name,
+            email=email,
+            password=password,
         )

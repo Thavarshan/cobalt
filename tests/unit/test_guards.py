@@ -1,21 +1,17 @@
 """Tests for HTTP authentication guards."""
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from fastapi.security import HTTPAuthorizationCredentials
 from starlette.requests import Request
 
-from cobalt.app.auth.guards import (
-    authenticate,
-    resolve_user,
-    token_from_request,
-)
+from cobalt.app.auth.guards import resolve_user, token_from_request
 from cobalt.app.exceptions import AuthenticationError
 from cobalt.app.models.user import User
 from cobalt.app.providers.auth import AuthServiceProvider
 
 if TYPE_CHECKING:
+    from cobalt.app.contracts.authenticator import Authenticator
     from cobalt.app.services.auth import AuthService
 
 
@@ -31,18 +27,6 @@ class FakeAuth:
         """Record the token and return the fixed user."""
         self.requested.append(token)
         return self.user
-
-
-class FakeContainer:
-    """Container stub that returns a single service."""
-
-    def __init__(self, auth: FakeAuth) -> None:
-        """Store the service to return."""
-        self.auth = auth
-
-    async def get(self, dependency: type[Any]) -> FakeAuth:
-        """Return the stored service."""
-        return self.auth
 
 
 def build_user() -> User:
@@ -107,51 +91,25 @@ async def test_resolve_user_caches_the_user() -> None:
     user = build_user()
     auth = FakeAuth(user)
     request = build_request("abc")
-    request.state.dishka_container = FakeContainer(auth)
 
-    first = await resolve_user(request, "abc")
-    second = await resolve_user(request, "abc")
+    first = await resolve_user(request, cast("Authenticator", auth))
+    second = await resolve_user(request, cast("Authenticator", auth))
 
     assert first is user
     assert second is user
     assert auth.requested == ["abc"]
 
 
-async def test_authenticate_rejects_missing_credentials() -> None:
-    """Reject a request without bearer credentials."""
-    with pytest.raises(AuthenticationError):
-        await authenticate(build_request(), None)
-
-
-async def test_authenticate_rejects_other_schemes() -> None:
-    """Reject credentials that are not bearer tokens."""
-    credentials = HTTPAuthorizationCredentials(
-        scheme="Basic",
-        credentials="abc",
-    )
+async def test_resolve_user_requires_a_token() -> None:
+    """Reject a request without a bearer token."""
+    auth = FakeAuth(build_user())
 
     with pytest.raises(AuthenticationError):
-        await authenticate(build_request(), credentials)
-
-
-async def test_authenticate_resolves_valid_credentials() -> None:
-    """Authenticate a valid bearer token."""
-    user = build_user()
-    auth = FakeAuth(user)
-    request = build_request("abc")
-    request.state.dishka_container = FakeContainer(auth)
-    credentials = HTTPAuthorizationCredentials(
-        scheme="Bearer",
-        credentials="abc",
-    )
-
-    await authenticate(request, credentials)
-
-    assert request.state.user is user
+        await resolve_user(build_request(), cast("Authenticator", auth))
 
 
 async def test_current_user_provider_returns_cached_user() -> None:
-    """Reuse a user that the route guard already resolved."""
+    """Reuse a user that the middleware already resolved."""
     user = build_user()
     auth = FakeAuth(user)
     request = build_request("abc")
@@ -182,13 +140,3 @@ async def test_current_user_provider_resolves_token() -> None:
     assert resolved is user
     assert auth.requested == ["abc"]
     assert request.state.user is user
-
-
-async def test_current_user_provider_requires_token() -> None:
-    """Reject a request without a bearer token."""
-    auth = FakeAuth(build_user())
-    request = build_request()
-    provider = AuthServiceProvider()
-
-    with pytest.raises(AuthenticationError):
-        await provider.current_user(request, cast("AuthService", auth))

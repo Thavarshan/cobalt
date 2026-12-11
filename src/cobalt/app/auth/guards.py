@@ -1,22 +1,20 @@
-"""Authentication guards for HTTP routes."""
+"""Authentication guards for HTTP requests.
+
+The middleware and the request-scoped ``User`` provider share this module so a
+token is decoded exactly once per request and every caller gets the same user.
+"""
 
 from __future__ import annotations
 
-from typing import Annotated, Any
-
-from fastapi import Depends, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from typing import TYPE_CHECKING
 
 from cobalt.app.exceptions import AuthenticationError
 from cobalt.app.models.user import User
-from cobalt.app.services.auth import AuthService
 
-bearer_scheme = HTTPBearer(auto_error=False)
+if TYPE_CHECKING:
+    from fastapi import Request
 
-BearerCredentials = Annotated[
-    HTTPAuthorizationCredentials | None,
-    Depends(bearer_scheme),
-]
+    from cobalt.app.contracts.authenticator import Authenticator
 
 
 def token_from_request(request: Request) -> str:
@@ -28,23 +26,15 @@ def token_from_request(request: Request) -> str:
     return token
 
 
-async def resolve_user(request: Request, token: str) -> User:
-    """Resolve (and cache) the authenticated user for ``request``."""
-    cached: Any = getattr(request.state, "user", None)
+async def resolve_user(
+    request: Request,
+    auth: Authenticator,
+) -> User:
+    """Resolve and cache the user authenticated for ``request``."""
+    cached = getattr(request.state, "user", None)
     if isinstance(cached, User):
         return cached
-    container: Any = request.state.dishka_container
-    auth: AuthService = await container.get(AuthService)
-    user = await auth.user_from_token(token)
+
+    user = await auth.user_from_token(token_from_request(request))
     request.state.user = user
     return user
-
-
-async def authenticate(
-    request: Request,
-    credentials: BearerCredentials,
-) -> None:
-    """Ensure the request carries a valid bearer token."""
-    if credentials is None or credentials.scheme.lower() != "bearer":
-        raise AuthenticationError
-    await resolve_user(request, credentials.credentials)
