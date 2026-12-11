@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
+from cobalt.app.contracts.user_repository import UserRepository
 from cobalt.app.models.user import User
 from cobalt.app.repositories.repository import Repository
 
 
-class SqlUserRepository(Repository[User]):
+class SqlUserRepository(Repository[User], UserRepository):
     """SQLAlchemy persistence operations for users."""
 
     model = User

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from cobalt.app.contracts.job_dispatcher import (  # noqa: TC001 - Dishka reads it
     JobDispatcher,
 )
+from cobalt.app.contracts.listener import EventListener
 from cobalt.app.events.user_deleted import UserDeleted
 from cobalt.app.jobs.send_account_deleted_email import (
     SendAccountDeletedEmailJob,
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from cobalt.app.events.event import Event
 
 
-class SendAccountDeletedEmail:
+class SendAccountDeletedEmail(EventListener):
     """Queue an email when a user is deleted."""
 
     def __init__(self, jobs: JobDispatcher) -> None:

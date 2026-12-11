@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import jwt
 
+from cobalt.app.contracts.token_service import TokenService
 from cobalt.app.exceptions import InvalidTokenError
 from cobalt.config import Config  # noqa: TC001 - Dishka reads it
 
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
-class JwtService:
+class JwtService(TokenService):
     """Issue and verify JSON Web Tokens using the configured guard."""
 
     def __init__(self, config: Config) -> None:

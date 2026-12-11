@@ -4,8 +4,8 @@ from uuid import UUID
 
 import structlog
 
+from cobalt.app.contracts.workflow_runner import WorkflowRunner
 from cobalt.app.jobs.job import Job
-from cobalt.app.services.workflow import WorkflowService
 
 logger = structlog.get_logger(__name__)
 
@@ -25,7 +25,7 @@ class RunWorkflowJob(Job):
 
     async def handle(  # type: ignore[override]
         self,
-        workflows: WorkflowService,
+        workflows: WorkflowRunner,
     ) -> None:
         """Run the workflow and log the response size."""
         response = await workflows.run(

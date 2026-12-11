@@ -17,9 +17,11 @@ from cobalt.app.contracts import (
     JobDispatcher,
     Mailer,
     Notifier,
+    RateLimiter,
     TokenService,
     UserManager,
     UserRepository,
+    WorkflowRunner,
     WorkflowRunRepository,
 )
 from cobalt.app.events import (
@@ -50,6 +52,7 @@ from cobalt.app.queue.database_queue import DatabaseQueue
 from cobalt.app.queue.dispatcher import QueueDispatcher
 from cobalt.app.queue.job_repository import JobRepository
 from cobalt.app.queue.worker import QueueWorker
+from cobalt.app.repositories.rate_limit import SqlRateLimitRepository
 from cobalt.app.repositories.user import SqlUserRepository
 from cobalt.app.repositories.workflow_run import SqlWorkflowRunRepository
 from cobalt.app.services.auth import AuthService
@@ -301,6 +304,14 @@ async def test_container_resolves_contracts() -> None:
             assert isinstance(
                 await request_container.get(WorkflowRunRepository),
                 SqlWorkflowRunRepository,
+            )
+            assert isinstance(
+                await request_container.get(WorkflowRunner),
+                WorkflowService,
+            )
+            assert isinstance(
+                await request_container.get(RateLimiter),
+                SqlRateLimitRepository,
             )
     finally:
         await container.close()

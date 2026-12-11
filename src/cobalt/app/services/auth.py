@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from cobalt.app.auth.result import AuthResult
 from cobalt.app.concerns import DispatchesEvents
+from cobalt.app.contracts.authenticator import Authenticator
 from cobalt.app.contracts.event_dispatcher import (  # noqa: TC001 - Dishka reads it
     EventDispatcher,
 )
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
     from cobalt.app.models.user import User
 
 
-class AuthService(DispatchesEvents):
+class AuthService(DispatchesEvents, Authenticator):
     """Register and authenticate users, issuing JWT access tokens."""
 
     def __init__(

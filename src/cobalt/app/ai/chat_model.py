@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cobalt.app.contracts.chat_model import ChatModel
+
 if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
 
 
-class LangChainChatModel:
+class LangChainChatModel(ChatModel):
     """Adapt a LangChain chat model to the chat model contract."""
 
     def __init__(self, model: BaseChatModel) -> None:

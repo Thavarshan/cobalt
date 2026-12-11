@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from cobalt.app.contracts.broadcaster import (  # noqa: TC001 - Dishka reads it
     Broadcaster,
 )
+from cobalt.app.contracts.listener import EventListener
 from cobalt.app.events.user_deleted import UserDeleted
 from cobalt.app.events.user_registered import UserRegistered
 from cobalt.app.events.user_updated import UserUpdated
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from cobalt.app.events.event import Event
 
 
-class BroadcastUserEvent:
+class BroadcastUserEvent(EventListener):
     """Broadcast user lifecycle events to the ``users`` channel."""
 
     def __init__(self, broadcaster: Broadcaster) -> None:

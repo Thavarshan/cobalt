@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import structlog
 
+from cobalt.app.contracts.listener import EventListener
 from cobalt.app.events.user_authenticated import UserAuthenticated
 from cobalt.app.events.user_deleted import UserDeleted
 from cobalt.app.events.user_logged_out import UserLoggedOut
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 logger = structlog.get_logger(__name__)
 
 
-class LogUserEvent:
+class LogUserEvent(EventListener):
     """Log every user lifecycle event."""
 
     async def handle(self, event: Event) -> None:

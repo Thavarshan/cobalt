@@ -7,13 +7,15 @@ from typing import TYPE_CHECKING
 import httpx
 import structlog
 
+from cobalt.app.contracts.mailer import Mailer
+
 if TYPE_CHECKING:
     from cobalt.app.mail.message import MailMessage
 
 logger = structlog.get_logger(__name__)
 
 
-class ResendMailer:
+class ResendMailer(Mailer):
     """Deliver plain-text mail through the Resend API."""
 
     def __init__(

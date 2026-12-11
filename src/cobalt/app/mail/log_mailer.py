@@ -6,13 +6,15 @@ from typing import TYPE_CHECKING
 
 import structlog
 
+from cobalt.app.contracts.mailer import Mailer
+
 if TYPE_CHECKING:
     from cobalt.app.mail.message import MailMessage
 
 logger = structlog.get_logger(__name__)
 
 
-class LogMailer:
+class LogMailer(Mailer):
     """Write mail messages to the application log."""
 
     async def send(self, message: MailMessage) -> None:

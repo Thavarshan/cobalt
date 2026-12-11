@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 
 import structlog
 
+from cobalt.app.contracts.job_dispatcher import JobDispatcher
+
 if TYPE_CHECKING:
     from uuid import UUID
 
@@ -15,7 +17,7 @@ if TYPE_CHECKING:
 logger = structlog.get_logger(__name__)
 
 
-class QueueDispatcher:
+class QueueDispatcher(JobDispatcher):
     """Persist dispatched jobs through the current transaction."""
 
     def __init__(self, jobs: JobRepository) -> None:

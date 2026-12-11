@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from langchain_openai import ChatOpenAI
 
 from cobalt.app.ai.chat_model import LangChainChatModel
+from cobalt.app.contracts.chat_model import ChatModelFactory
 from cobalt.app.exceptions.invalid_model_error import InvalidModelError
 
 if TYPE_CHECKING:
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from cobalt.config import Config
 
 
-class LangChainChatModelFactory:
+class LangChainChatModelFactory(ChatModelFactory):
     """Create LangChain chat models for configured model identifiers."""
 
     def __init__(self, config: Config, catalog: ModelCatalog) -> None:

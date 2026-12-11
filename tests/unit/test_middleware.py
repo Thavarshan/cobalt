@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from cobalt.app.contracts.rate_limit import RateLimiter
 from cobalt.app.exceptions import TooManyRequestsError
 from cobalt.app.http.middleware.cors import CorsMiddleware
 from cobalt.app.http.middleware.force_json import (
@@ -19,6 +20,7 @@ from cobalt.app.http.middleware.force_json import (
 )
 from cobalt.app.http.middleware.profiling import ProfilingMiddleware
 from cobalt.app.http.middleware.throttle import throttle
+from cobalt.app.repositories.rate_limit import SqlRateLimitRepository
 from cobalt.app.support.path import matches_path
 from cobalt.config import Config
 
@@ -316,8 +318,10 @@ class FakeContainer:
         """Store the session to return."""
         self.session = session
 
-    async def get(self, dependency: type[AsyncSession]) -> AsyncSession:
-        """Return the stored session."""
+    async def get(self, dependency: type[Any]) -> Any:
+        """Return the rate limiter for ``RateLimiter``, else the session."""
+        if dependency is RateLimiter:
+            return SqlRateLimitRepository(self.session)
         return self.session
 
 

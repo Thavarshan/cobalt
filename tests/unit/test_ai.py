@@ -15,6 +15,7 @@ from cobalt.app.ai import (
     LangChainChatModelFactory,
     build_workflow_graph,
 )
+from cobalt.app.contracts.chat_model import ChatModel, ChatModelFactory
 from cobalt.app.exceptions import InvalidModelError, WorkflowRunNotFoundError
 from cobalt.app.http.controllers.workflow import WorkflowController
 from cobalt.app.http.requests.run_workflow import RunWorkflowRequest
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
     )
 
 
-class FakeChatModel:
+class FakeChatModel(ChatModel):
     """Chat model stub that echoes the prompt."""
 
     async def complete(self, prompt: str) -> str:
@@ -45,7 +46,7 @@ class FakeChatModel:
         return f"echo:{prompt}"
 
 
-class FakeChatModelFactory:
+class FakeChatModelFactory(ChatModelFactory):
     """Chat model factory stub that records requested models."""
 
     def __init__(self) -> None:

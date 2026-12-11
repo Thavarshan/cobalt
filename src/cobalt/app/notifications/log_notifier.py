@@ -6,13 +6,15 @@ from typing import TYPE_CHECKING
 
 import structlog
 
+from cobalt.app.contracts.notifier import Notifier
+
 if TYPE_CHECKING:
     from cobalt.app.notifications.notification import Notification
 
 logger = structlog.get_logger(__name__)
 
 
-class LogNotifier:
+class LogNotifier(Notifier):
     """Write notifications to the application log."""
 
     async def notify(self, notification: Notification) -> None:

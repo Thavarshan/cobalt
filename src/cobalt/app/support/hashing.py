@@ -2,6 +2,8 @@
 
 import bcrypt
 
+from cobalt.app.contracts.hasher import Hasher
+
 
 def hash_password(password: str) -> str:
     """Hash a plaintext password with bcrypt."""
@@ -13,7 +15,7 @@ def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode(), hashed.encode())
 
 
-class BcryptHasher:
+class BcryptHasher(Hasher):
     """Bcrypt implementation of the hasher contract."""
 
     def hash(self, value: str) -> str:

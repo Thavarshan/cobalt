@@ -19,6 +19,9 @@ from cobalt.app.contracts.chat_model import (  # noqa: TC001 - Dishka reads it
 from cobalt.app.contracts.workflow_run_repository import (  # noqa: TC001 - Dishka reads it
     WorkflowRunRepository,
 )
+from cobalt.app.contracts.workflow_runner import (  # noqa: TC001 - Dishka reads it
+    WorkflowRunner,
+)
 from cobalt.app.repositories.workflow_run import SqlWorkflowRunRepository
 from cobalt.app.services.model_catalog import (  # noqa: TC001 - Dishka reads it
     ModelCatalog,
@@ -75,3 +78,8 @@ class AiServiceProvider(Provider):
         return repository
 
     workflow_service = provide(WorkflowService, scope=Scope.REQUEST)
+
+    @provide(scope=Scope.REQUEST)
+    def workflow_runner(self, service: WorkflowService) -> WorkflowRunner:
+        """Expose the workflow service through its contract."""
+        return service

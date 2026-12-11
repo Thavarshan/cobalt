@@ -2,11 +2,17 @@
 
 from uuid import UUID
 
+from cobalt.app.contracts.workflow_run_repository import (
+    WorkflowRunRepository,
+)
 from cobalt.app.models.workflow_run import WorkflowRunRecord
 from cobalt.app.repositories.repository import Repository
 
 
-class SqlWorkflowRunRepository(Repository[WorkflowRunRecord]):
+class SqlWorkflowRunRepository(
+    Repository[WorkflowRunRecord],
+    WorkflowRunRepository,
+):
     """SQLAlchemy persistence operations for workflow runs."""
 
     model = WorkflowRunRecord

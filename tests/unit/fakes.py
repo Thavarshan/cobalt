@@ -7,6 +7,14 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from cobalt.app.auth.jwt import JwtService
+from cobalt.app.contracts.broadcaster import Broadcaster
+from cobalt.app.contracts.event_dispatcher import EventDispatcher
+from cobalt.app.contracts.job_dispatcher import JobDispatcher
+from cobalt.app.contracts.mailer import Mailer
+from cobalt.app.contracts.notifier import Notifier
+from cobalt.app.contracts.workflow_run_repository import (
+    WorkflowRunRepository,
+)
 from cobalt.app.models.user import User
 from cobalt.app.repositories.user import SqlUserRepository
 from cobalt.app.services.auth import AuthService
@@ -26,7 +34,7 @@ if TYPE_CHECKING:
     from cobalt.config import Config
 
 
-class RecordingDispatcher:
+class RecordingDispatcher(EventDispatcher):
     """Capture dispatched domain events."""
 
     def __init__(self) -> None:
@@ -38,7 +46,7 @@ class RecordingDispatcher:
         self.events.append(event)
 
 
-class RecordingJobDispatcher:
+class RecordingJobDispatcher(JobDispatcher):
     """Capture dispatched jobs."""
 
     def __init__(self) -> None:
@@ -51,7 +59,7 @@ class RecordingJobDispatcher:
         return uuid4()
 
 
-class RecordingMailer:
+class RecordingMailer(Mailer):
     """Capture sent mail messages."""
 
     def __init__(self) -> None:
@@ -63,7 +71,7 @@ class RecordingMailer:
         self.messages.append(message)
 
 
-class RecordingNotifier:
+class RecordingNotifier(Notifier):
     """Capture delivered notifications."""
 
     def __init__(self) -> None:
@@ -75,7 +83,7 @@ class RecordingNotifier:
         self.notifications.append(notification)
 
 
-class RecordingBroadcaster:
+class RecordingBroadcaster(Broadcaster):
     """Capture broadcast events."""
 
     def __init__(self) -> None:
@@ -104,7 +112,7 @@ def build_user(
     return User(**attributes)
 
 
-class StubWorkflowRunRepository:
+class StubWorkflowRunRepository(WorkflowRunRepository):
     """Workflow run repository stub recording added records."""
 
     def __init__(self, record: WorkflowRunRecord | None = None) -> None:
@@ -112,7 +120,7 @@ class StubWorkflowRunRepository:
         self.record = record
         self.records: list[WorkflowRunRecord] = []
 
-    async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
+    async def find(self, identifier: UUID) -> WorkflowRunRecord | None:
         """Return the preset record."""
         return self.record
 

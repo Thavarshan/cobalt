@@ -11,6 +11,10 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from cobalt.app.contracts.rate_limit import (  # noqa: TC001 - Dishka reads it
+    RateLimiter,
+)
+from cobalt.app.repositories.rate_limit import SqlRateLimitRepository
 from cobalt.config import Config  # noqa: TC001 - Dishka reads it
 from cobalt.database import build_database_url
 from cobalt.database.factories.user import UserFactory
@@ -51,3 +55,12 @@ class DatabaseServiceProvider(Provider):
     user_factory = provide(UserFactory, scope=Scope.REQUEST)
     user_seeder = provide(UserSeeder, scope=Scope.REQUEST)
     database_seeder = provide(DatabaseSeeder, scope=Scope.REQUEST)
+    rate_limits = provide(SqlRateLimitRepository, scope=Scope.REQUEST)
+
+    @provide(scope=Scope.REQUEST)
+    def rate_limiter(
+        self,
+        repository: SqlRateLimitRepository,
+    ) -> RateLimiter:
+        """Expose the SQL rate limiter through its contract."""
+        return repository

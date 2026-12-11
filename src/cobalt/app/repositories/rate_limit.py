@@ -6,11 +6,12 @@ from typing import cast
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from cobalt.app.contracts.rate_limit import RateLimiter
 from cobalt.app.models.rate_limit import RateLimitRecord
 from cobalt.app.repositories.repository import Repository
 
 
-class SqlRateLimitRepository(Repository[RateLimitRecord]):
+class SqlRateLimitRepository(Repository[RateLimitRecord], RateLimiter):
     """Persist fixed-window request counters shared across workers."""
 
     model = RateLimitRecord

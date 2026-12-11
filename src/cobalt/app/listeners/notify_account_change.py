@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cobalt.app.contracts.listener import EventListener
 from cobalt.app.contracts.notifier import (
     Notifier,  # noqa: TC001 - Dishka reads it
 )
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from cobalt.app.events.event import Event
 
 
-class NotifyAccountChange:
+class NotifyAccountChange(EventListener):
     """Send an in-app notification for account changes."""
 
     def __init__(self, notifier: Notifier) -> None:

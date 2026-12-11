@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cobalt.app.contracts.event_dispatcher import EventDispatcher
+
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
@@ -11,7 +13,7 @@ if TYPE_CHECKING:
     from cobalt.app.events.event import Event
 
 
-class SyncEventDispatcher:
+class SyncEventDispatcher(EventDispatcher):
     """Dispatch events to listeners in registration order."""
 
     def __init__(

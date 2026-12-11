@@ -9,6 +9,7 @@ from cobalt.app.contracts.event_dispatcher import (  # noqa: TC001 - Dishka read
     EventDispatcher,
 )
 from cobalt.app.contracts.hasher import Hasher  # noqa: TC001 - Dishka reads it
+from cobalt.app.contracts.user_manager import UserManager
 from cobalt.app.contracts.user_repository import (  # noqa: TC001 - Dishka reads it
     UserRepository,
 )
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
-class UserService(DispatchesEvents):
+class UserService(DispatchesEvents, UserManager):
     """Business logic for managing users."""
 
     def __init__(

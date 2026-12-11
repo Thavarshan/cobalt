@@ -16,6 +16,7 @@ from cobalt.app.contracts.chat_model import (  # noqa: TC001 - Dishka reads it
 from cobalt.app.contracts.workflow_run_repository import (  # noqa: TC001 - Dishka reads it
     WorkflowRunRepository,
 )
+from cobalt.app.contracts.workflow_runner import WorkflowRunner
 from cobalt.app.exceptions.workflow_run_not_found_error import (
     WorkflowRunNotFoundError,
 )
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
     from uuid import UUID
 
 
-class WorkflowService:
+class WorkflowService(WorkflowRunner):
     """Run LangGraph workflows backed by configured chat models."""
 
     def __init__(
