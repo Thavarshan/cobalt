@@ -91,8 +91,8 @@ class Application:
         """Build the FastAPI application and its Dishka container."""
         container = create_container(*self._providers)
         app = FastAPI(
-            title=str(self.config.get("app.name", "Cobalt")),
-            debug=bool(self.config.get("app.debug", False)),
+            title=self.config.get_str("app.name", "Cobalt"),
+            debug=self.config.get_bool("app.debug"),
             lifespan=self._lifespan,
         )
         for router in self._routers:

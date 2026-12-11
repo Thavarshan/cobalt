@@ -19,7 +19,7 @@ class JwtService:
 
     def __init__(self, config: Config) -> None:
         """Read the active JWT guard from ``config``."""
-        guard_name = str(config.get("auth.default", "api"))
+        guard_name = config.get_str("auth.default", "api")
         guard: Mapping[str, Any] = config.section(f"auth.guards.{guard_name}")
         self.secret: str = str(
             guard.get("secret", "") or config.get("app.key", ""),

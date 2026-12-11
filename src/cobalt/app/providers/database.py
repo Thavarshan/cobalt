@@ -24,11 +24,11 @@ class DatabaseServiceProvider(Provider):
     @provide(scope=Scope.APP)
     def engine(self, config: Config) -> AsyncEngine:
         """Create the shared async engine from configuration."""
-        name = config.get("database.default", "postgres")
+        name = config.get_str("database.default", "postgres")
         connection = config.get(f"database.connections.{name}")
         return create_async_engine(
             build_database_url(connection),
-            echo=bool(config.get("database.echo", False)),
+            echo=config.get_bool("database.echo"),
             pool_size=int(connection["pool_size"]),
             max_overflow=int(connection["max_overflow"]),
             pool_pre_ping=True,

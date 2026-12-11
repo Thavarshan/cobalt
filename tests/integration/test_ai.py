@@ -6,12 +6,7 @@ import httpx
 from fastapi import FastAPI
 
 from cobalt.app.queue.database_queue import DatabaseQueue
-
-REGISTER: dict[str, str] = {
-    "name": "Ada",
-    "email": "ada@example.com",
-    "password": "password123",
-}
+from tests.integration.helpers import auth_header, register_user
 
 
 async def test_workflow_run_is_queued(
@@ -19,10 +14,8 @@ async def test_workflow_run_is_queued(
     application: FastAPI,
 ) -> None:
     """Queue a workflow run and read it back while queued."""
-    registered = await client.post("/v1/register", json=REGISTER)
-    assert registered.status_code == 201
-    token = registered.json()["token"]
-    headers = {"Authorization": f"Bearer {token}"}
+    registered = await register_user(client)
+    headers = auth_header(registered["token"])
 
     response = await client.post(
         "/v1/workflows/runs",
@@ -46,9 +39,8 @@ async def test_workflow_run_requires_ownership(
     client: httpx.AsyncClient,
 ) -> None:
     """Forbid reading another user's run and 404 unknown runs."""
-    registered = await client.post("/v1/register", json=REGISTER)
-    token = registered.json()["token"]
-    headers = {"Authorization": f"Bearer {token}"}
+    registered = await register_user(client)
+    headers = auth_header(registered["token"])
     created = await client.post(
         "/v1/workflows/runs",
         headers=headers,
@@ -56,11 +48,12 @@ async def test_workflow_run_requires_ownership(
     )
     run_id = created.json()["run_id"]
 
-    other = await client.post(
-        "/v1/register",
-        json={**REGISTER, "name": "Grace", "email": "grace@example.com"},
+    other = await register_user(
+        client,
+        name="Grace",
+        email="grace@example.com",
     )
-    other_headers = {"Authorization": f"Bearer {other.json()['token']}"}
+    other_headers = auth_header(other["token"])
 
     forbidden = await client.get(
         f"/v1/workflows/runs/{run_id}",

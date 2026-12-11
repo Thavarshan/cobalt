@@ -3,11 +3,11 @@
 from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from cobalt.app.concerns import HasTimestamps, Notifiable
+from cobalt.app.concerns import HasTimestamps
 from cobalt.database import Base
 
 
-class User(HasTimestamps, Notifiable, Base):
+class User(HasTimestamps, Base):
     """A registered user."""
 
     __tablename__ = "users"

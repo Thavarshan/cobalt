@@ -348,7 +348,7 @@ Transport contracts are bound by dedicated providers: `MailServiceProvider`,
 listener wiring lives in `EventServiceProvider`.
 
 Reusable model and service behavior belongs in `src/cobalt/app/concerns/`:
-`HasTimestamps`, `Notifiable`, `DispatchesEvents` and `AuthorizesRequests`
+`HasTimestamps`, `DispatchesEvents` and `AuthorizesRequests`
 (the base controller's authorization trait). Authorization decisions live in
 `src/cobalt/app/policies/` (`UserPolicy`), mirroring Laravel: controllers call
 `authorize("update", current_user, record)` and the trait raises `403` when

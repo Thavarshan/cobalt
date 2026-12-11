@@ -2,19 +2,7 @@
 
 import httpx
 
-
-async def register(client: httpx.AsyncClient) -> dict[str, str]:
-    """Register a user and return bearer headers."""
-    response = await client.post(
-        "/v1/register",
-        json={
-            "name": "Ada",
-            "email": "ada@example.com",
-            "password": "password123",
-        },
-    )
-    assert response.status_code == 201
-    return {"Authorization": f"Bearer {response.json()['token']}"}
+from tests.integration.helpers import auth_header, register_user
 
 
 async def test_models_requires_authentication(
@@ -30,7 +18,8 @@ async def test_models_lists_the_catalog(
     client: httpx.AsyncClient,
 ) -> None:
     """Return the configured models and the default model."""
-    headers = await register(client)
+    body = await register_user(client)
+    headers = auth_header(body["token"])
 
     response = await client.get("/v1/models", headers=headers)
 

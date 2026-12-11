@@ -14,6 +14,7 @@ from cobalt.app.models.job import JobRecord
 from cobalt.app.queue.job_snapshot import JobSnapshot
 
 if TYPE_CHECKING:
+    from typing import Any
     from uuid import UUID
 
     from sqlalchemy.ext.asyncio import AsyncEngine
@@ -107,11 +108,7 @@ class DatabaseQueue:
 
     async def failed_size(self, queue: str | None = None) -> int:
         """Return the number of failed jobs in ``queue``."""
-        async with self._sessions() as session:
-            statement = select(func.count()).select_from(FailedJobRecord)
-            if queue is not None:
-                statement = statement.where(FailedJobRecord.queue == queue)
-            return int(await session.scalar(statement) or 0)
+        return await self._count(FailedJobRecord, queue)
 
     async def release(self, job_id: UUID, *, delay: float) -> None:
         """Return a failed job to the queue after ``delay`` seconds."""
@@ -127,27 +124,25 @@ class DatabaseQueue:
 
     async def size(self, queue: str | None = None) -> int:
         """Return the number of jobs in ``queue``."""
-        async with self._sessions() as session:
-            statement = select(func.count()).select_from(JobRecord)
-            if queue is not None:
-                statement = statement.where(JobRecord.queue == queue)
-            return int(await session.scalar(statement) or 0)
+        return await self._count(JobRecord, queue)
 
     async def clear(self, queue: str | None = None) -> int:
         """Delete every job in ``queue`` and return the count."""
+        removed = await self._count(JobRecord, queue)
         async with self._sessions() as session, session.begin():
-            count_statement = select(func.count()).select_from(JobRecord)
-            delete_statement = delete(JobRecord)
+            statement = delete(JobRecord)
             if queue is not None:
-                count_statement = count_statement.where(
-                    JobRecord.queue == queue,
-                )
-                delete_statement = delete_statement.where(
-                    JobRecord.queue == queue,
-                )
-            removed = int(await session.scalar(count_statement) or 0)
-            await session.execute(delete_statement)
-            return removed
+                statement = statement.where(JobRecord.queue == queue)
+            await session.execute(statement)
+        return removed
+
+    async def _count(self, model: Any, queue: str | None) -> int:
+        """Return the number of ``model`` rows in ``queue``."""
+        async with self._sessions() as session:
+            statement = select(func.count()).select_from(model)
+            if queue is not None:
+                statement = statement.where(model.queue == queue)
+            return int(await session.scalar(statement) or 0)
 
     async def _delete(self, job_id: UUID) -> None:
         """Delete one job by identifier."""

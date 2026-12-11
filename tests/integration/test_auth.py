@@ -1,11 +1,10 @@
 """Integration tests for JWT authentication."""
 
-from typing import Any
-
 import httpx
 
 from cobalt.app.auth.jwt import JwtService
 from cobalt.config import Config, load_config
+from tests.integration.helpers import auth_header, register_user
 
 REGISTER: dict[str, str] = {
     "name": "Ada",
@@ -14,30 +13,11 @@ REGISTER: dict[str, str] = {
 }
 
 
-def auth_header(token: str) -> dict[str, str]:
-    """Build a bearer authorization header."""
-    return {"Authorization": f"Bearer {token}"}
-
-
-async def register(
-    client: httpx.AsyncClient,
-    **overrides: str,
-) -> dict[str, Any]:
-    """Register a user and return the response body."""
-    response = await client.post(
-        "/v1/register",
-        json={**REGISTER, **overrides},
-    )
-    assert response.status_code == 201
-    result: dict[str, Any] = response.json()
-    return result
-
-
 async def test_register_returns_token_and_user(
     client: httpx.AsyncClient,
 ) -> None:
     """Register a user and return an access token."""
-    body = await register(client)
+    body = await register_user(client)
 
     assert body["token_type"] == "Bearer"
     assert body["expires_in"] == 3600
@@ -49,7 +29,7 @@ async def test_register_rejects_duplicate_email(
     client: httpx.AsyncClient,
 ) -> None:
     """Refuse to register an existing email."""
-    await register(client)
+    await register_user(client)
 
     response = await client.post("/v1/register", json=REGISTER)
 
@@ -78,7 +58,7 @@ async def test_register_validates_payload(
 
 async def test_login_returns_token(client: httpx.AsyncClient) -> None:
     """Authenticate valid credentials."""
-    await register(client)
+    await register_user(client)
 
     response = await client.post(
         "/v1/login",
@@ -96,7 +76,7 @@ async def test_login_rejects_bad_credentials(
     client: httpx.AsyncClient,
 ) -> None:
     """Reject a login with the wrong password."""
-    await register(client)
+    await register_user(client)
 
     response = await client.post(
         "/v1/login",
@@ -115,7 +95,7 @@ async def test_login_rejects_bad_credentials(
 
 async def test_me_returns_current_user(client: httpx.AsyncClient) -> None:
     """Return the user referenced by the token."""
-    body = await register(client)
+    body = await register_user(client)
 
     response = await client.get(
         "/v1/me",
@@ -171,7 +151,7 @@ async def test_me_rejects_expired_token(client: httpx.AsyncClient) -> None:
 
 async def test_logout(client: httpx.AsyncClient) -> None:
     """End an authenticated request."""
-    body = await register(client)
+    body = await register_user(client)
 
     response = await client.post(
         "/v1/logout",
@@ -185,7 +165,7 @@ async def test_logout_revokes_the_token(
     client: httpx.AsyncClient,
 ) -> None:
     """Reject the token used to log out on later requests."""
-    body = await register(client)
+    body = await register_user(client)
     headers = auth_header(body["token"])
 
     await client.post("/v1/logout", headers=headers)
@@ -198,7 +178,7 @@ async def test_password_change_revokes_the_token(
     client: httpx.AsyncClient,
 ) -> None:
     """Reject tokens issued before a password change."""
-    body = await register(client)
+    body = await register_user(client)
     headers = auth_header(body["token"])
     user_id = body["user"]["id"]
 
@@ -223,8 +203,8 @@ async def test_user_list_contains_only_the_current_user(
     client: httpx.AsyncClient,
 ) -> None:
     """Never expose other users through the collection endpoint."""
-    first = await register(client)
-    await register(client, email="grace@example.com")
+    first = await register_user(client)
+    await register_user(client, email="grace@example.com")
 
     response = await client.get(
         "/v1/users",
@@ -241,8 +221,8 @@ async def test_user_cannot_access_another_user(
     client: httpx.AsyncClient,
 ) -> None:
     """Forbid showing, updating and deleting another user's record."""
-    first = await register(client)
-    second = await register(client, email="grace@example.com")
+    first = await register_user(client)
+    second = await register_user(client, email="grace@example.com")
     headers = auth_header(first["token"])
     other_id = second["user"]["id"]
 

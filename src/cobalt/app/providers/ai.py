@@ -30,7 +30,7 @@ from cobalt.database import build_database_url
 
 def postgres_checkpoint_url(config: Config) -> str:
     """Build a libpq connection string for the Postgres checkpointer."""
-    name = str(config.get("database.default", "postgres"))
+    name = config.get_str("database.default", "postgres")
     connection = config.get(f"database.connections.{name}")
     url = build_database_url(connection)
     scheme, separator, rest = url.partition("://")
@@ -55,7 +55,7 @@ class AiServiceProvider(Provider):
         config: Config,
     ) -> AsyncIterator[BaseCheckpointSaver[Any]]:
         """Provide the configured graph checkpointer."""
-        if str(config.get("ai.checkpoint", "memory")).lower() == "postgres":
+        if config.get_str("ai.checkpoint", "memory").lower() == "postgres":
             async with AsyncPostgresSaver.from_conn_string(
                 postgres_checkpoint_url(config),
             ) as saver:

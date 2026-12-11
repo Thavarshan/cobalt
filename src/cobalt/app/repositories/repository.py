@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import (  # noqa: TC002 - Dishka reads it
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from uuid import UUID
 
 
 class Repository[ModelT]:
@@ -22,7 +23,7 @@ class Repository[ModelT]:
         """Store the request-scoped database session."""
         self.session: AsyncSession = session
 
-    async def find(self, identifier: int) -> ModelT | None:
+    async def find(self, identifier: int | UUID) -> ModelT | None:
         """Return the record with ``identifier`` or ``None``."""
         return await self.session.get(self.model, identifier)
 

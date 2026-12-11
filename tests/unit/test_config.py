@@ -16,6 +16,31 @@ def test_config_get_supports_dot_notation() -> None:
     assert settings.get("app.missing", "fallback") == "fallback"
 
 
+def test_config_typed_getters() -> None:
+    """Return typed values and defaults from the typed getters."""
+    settings = Config(
+        {
+            "values": {
+                "text": "text",
+                "count": "42",
+                "ratio": "1.5",
+                "flag": True,
+                "number": 7,
+            },
+        },
+    )
+
+    assert settings.get_str("values.text") == "text"
+    assert settings.get_str("values.missing", "fallback") == "fallback"
+    assert settings.get_int("values.count") == 42
+    assert settings.get_int("values.missing", 3) == 3
+    assert settings.get_float("values.ratio") == 1.5
+    assert settings.get_float("values.missing", 0.5) == 0.5
+    assert settings.get_bool("values.flag") is True
+    assert settings.get_bool("values.missing", True) is True
+    assert settings.get_bool("values.number") is True
+
+
 def test_config_section_returns_mapping() -> None:
     """Return a whole section as a plain mapping."""
     settings = Config({"database": {"default": "postgres"}})

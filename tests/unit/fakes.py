@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from cobalt.app.auth.jwt import JwtService
+from cobalt.app.models.user import User
 from cobalt.app.repositories.user import SqlUserRepository
 from cobalt.app.services.auth import AuthService
 from cobalt.app.services.user import UserService
@@ -19,6 +21,7 @@ if TYPE_CHECKING:
     from cobalt.app.events.event import Event
     from cobalt.app.jobs.job import Job
     from cobalt.app.mail.message import MailMessage
+    from cobalt.app.models.workflow_run import WorkflowRunRecord
     from cobalt.app.notifications.notification import Notification
     from cobalt.config import Config
 
@@ -82,6 +85,45 @@ class RecordingBroadcaster:
     async def broadcast(self, channel: str, event: Event) -> None:
         """Record ``event`` on ``channel``."""
         self.broadcasts.append((channel, event))
+
+
+def build_user(
+    user_id: int = 1,
+    email: str = "ada@example.com",
+    **overrides: Any,
+) -> User:
+    """Build an unsaved user with sensible defaults."""
+    attributes: dict[str, Any] = {
+        "id": user_id,
+        "name": "Ada",
+        "email": email,
+        "password": "hash",
+        "created_at": datetime.now(UTC),
+    }
+    attributes.update(overrides)
+    return User(**attributes)
+
+
+class StubWorkflowRunRepository:
+    """Workflow run repository stub recording added records."""
+
+    def __init__(self, record: WorkflowRunRecord | None = None) -> None:
+        """Store the record ``find`` should return."""
+        self.record = record
+        self.records: list[WorkflowRunRecord] = []
+
+    async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
+        """Return the preset record."""
+        return self.record
+
+    async def add(self, record: WorkflowRunRecord) -> WorkflowRunRecord:
+        """Record and return ``record``."""
+        self.records.append(record)
+        return record
+
+    async def save(self, record: WorkflowRunRecord) -> WorkflowRunRecord:
+        """Return ``record`` unchanged."""
+        return record
 
 
 def build_user_service(

@@ -33,15 +33,13 @@ class LangChainChatModelFactory:
         return LangChainChatModel(
             ChatOpenAI(
                 model=model_id,
-                api_key=str(self._config.get("ai.openai.api_key", "")),
-                base_url=str(
-                    self._config.get(
-                        "ai.openai.base_url",
-                        "https://api.openai.com/v1",
-                    ),
+                api_key=self._config.get_str("ai.openai.api_key"),
+                base_url=self._config.get_str(
+                    "ai.openai.base_url",
+                    "https://api.openai.com/v1",
                 ),
-                temperature=float(
-                    self._config.get("ai.openai.temperature", 0),
+                temperature=self._config.get_float(
+                    "ai.openai.temperature",
                 ),
             ),
         )

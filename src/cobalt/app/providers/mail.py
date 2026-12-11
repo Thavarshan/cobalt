@@ -13,18 +13,17 @@ class MailServiceProvider(Provider):
     @provide(scope=Scope.APP)
     def mailer(self, config: Config) -> Mailer:
         """Provide the configured mail transport."""
-        if str(config.get("mail.default", "resend")).lower() == "log":
+        if config.get_str("mail.default", "resend").lower() == "log":
             return LogMailer()
 
         return ResendMailer(
-            api_key=str(config.get("mail.resend.api_key", "")),
-            sender=str(
-                config.get("mail.from", "Cobalt <noreply@example.com>"),
+            api_key=config.get_str("mail.resend.api_key"),
+            sender=config.get_str(
+                "mail.from",
+                "Cobalt <noreply@example.com>",
             ),
-            base_url=str(
-                config.get(
-                    "mail.resend.base_url",
-                    "https://api.resend.com",
-                ),
+            base_url=config.get_str(
+                "mail.resend.base_url",
+                "https://api.resend.com",
             ),
         )

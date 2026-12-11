@@ -26,7 +26,7 @@ class QueueServiceProvider(Provider):
         """Create the worker-side database queue."""
         return DatabaseQueue(
             engine,
-            retry_after=float(config.get("queue.retry_after", 90)),
+            retry_after=config.get_float("queue.retry_after", 90),
         )
 
     @provide(scope=Scope.APP)
@@ -40,6 +40,6 @@ class QueueServiceProvider(Provider):
         return QueueWorker(
             queue,
             container,
-            concurrency=int(config.get("queue.concurrency", 4)),
-            poll_interval=float(config.get("queue.poll_interval", 0.5)),
+            concurrency=config.get_int("queue.concurrency", 4),
+            poll_interval=config.get_float("queue.poll_interval", 0.5),
         )

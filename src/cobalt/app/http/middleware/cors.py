@@ -47,8 +47,8 @@ class CorsMiddleware:
             "expose_headers": list(
                 config.get("http.cors.expose_headers", []),
             ),
-            "allow_credentials": bool(
-                config.get("http.cors.allow_credentials", False),
+            "allow_credentials": config.get_bool(
+                "http.cors.allow_credentials",
             ),
-            "max_age": int(config.get("http.cors.max_age", 600)),
+            "max_age": config.get_int("http.cors.max_age", 600),
         }

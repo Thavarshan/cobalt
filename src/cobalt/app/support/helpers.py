@@ -38,9 +38,7 @@ def retry[T](
     should_retry: Callable[[Exception], bool] | None = None,
 ) -> T:
     """Call ``callback`` up to ``times`` times, sleeping ``delay`` seconds."""
-    if times < 1:
-        message = "Retry attempts must be at least 1."
-        raise ValueError(message)
+    _validate_times(times)
 
     attempt = 0
     while True:
@@ -48,9 +46,7 @@ def retry[T](
         try:
             return callback()
         except Exception as error:
-            if attempt >= times or (
-                should_retry is not None and not should_retry(error)
-            ):
+            if not _should_retry(error, attempt, times, should_retry):
                 raise
             if delay:
                 sleep(delay)
@@ -64,9 +60,7 @@ async def retry_async[T](
     should_retry: Callable[[Exception], bool] | None = None,
 ) -> T:
     """Asynchronous variant of :func:`retry`."""
-    if times < 1:
-        message = "Retry attempts must be at least 1."
-        raise ValueError(message)
+    _validate_times(times)
 
     attempt = 0
     while True:
@@ -74,12 +68,27 @@ async def retry_async[T](
         try:
             return await callback()
         except Exception as error:
-            if attempt >= times or (
-                should_retry is not None and not should_retry(error)
-            ):
+            if not _should_retry(error, attempt, times, should_retry):
                 raise
             if delay:
                 await asyncio.sleep(delay)
+
+
+def _validate_times(times: int) -> None:
+    """Raise when ``times`` is not a positive attempt count."""
+    if times < 1:
+        message = "Retry attempts must be at least 1."
+        raise ValueError(message)
+
+
+def _should_retry(
+    error: Exception,
+    attempt: int,
+    times: int,
+    predicate: Callable[[Exception], bool] | None,
+) -> bool:
+    """Return whether ``error`` should be retried after ``attempt``."""
+    return attempt < times and (predicate is None or predicate(error))
 
 
 def abort(

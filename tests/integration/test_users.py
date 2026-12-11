@@ -1,29 +1,8 @@
 """Integration tests for the user resource."""
 
-from typing import Any
-
 import httpx
 
-
-def auth_header(token: str) -> dict[str, str]:
-    """Build a bearer authorization header."""
-    return {"Authorization": f"Bearer {token}"}
-
-
-async def register_user(
-    client: httpx.AsyncClient,
-    *,
-    name: str = "Ada",
-    email: str = "ada@example.com",
-) -> tuple[dict[str, Any], dict[str, str]]:
-    """Register a user and return the body and auth headers."""
-    response = await client.post(
-        "/v1/register",
-        json={"name": name, "email": email, "password": "password123"},
-    )
-    assert response.status_code == 201
-    body: dict[str, Any] = response.json()
-    return body, auth_header(body["token"])
+from tests.integration.helpers import auth_header, register_user
 
 
 async def test_index_requires_authentication(
@@ -37,7 +16,8 @@ async def test_index_requires_authentication(
 
 async def test_index_lists_users(client: httpx.AsyncClient) -> None:
     """List registered users."""
-    body, headers = await register_user(client)
+    body = await register_user(client)
+    headers = auth_header(body["token"])
 
     response = await client.get("/v1/users", headers=headers)
 
@@ -49,7 +29,8 @@ async def test_index_lists_users(client: httpx.AsyncClient) -> None:
 
 async def test_show_returns_user(client: httpx.AsyncClient) -> None:
     """Show a single user."""
-    body, headers = await register_user(client)
+    body = await register_user(client)
+    headers = auth_header(body["token"])
     user_id = body["user"]["id"]
 
     response = await client.get(f"/v1/users/{user_id}", headers=headers)
@@ -60,7 +41,8 @@ async def test_show_returns_user(client: httpx.AsyncClient) -> None:
 
 async def test_show_missing_user(client: httpx.AsyncClient) -> None:
     """Return 404 for an unknown user."""
-    _, headers = await register_user(client)
+    registered = await register_user(client)
+    headers = auth_header(registered["token"])
 
     response = await client.get("/v1/users/999", headers=headers)
 
@@ -70,7 +52,8 @@ async def test_show_missing_user(client: httpx.AsyncClient) -> None:
 
 async def test_update_changes_user(client: httpx.AsyncClient) -> None:
     """Update an existing user."""
-    body, headers = await register_user(client)
+    body = await register_user(client)
+    headers = auth_header(body["token"])
     user_id = body["user"]["id"]
 
     response = await client.put(
@@ -87,8 +70,9 @@ async def test_update_rejects_duplicate_email(
     client: httpx.AsyncClient,
 ) -> None:
     """Refuse an update onto another user's email."""
-    first, headers = await register_user(client)
-    second, _ = await register_user(
+    first = await register_user(client)
+    headers = auth_header(first["token"])
+    second = await register_user(
         client,
         name="Grace",
         email="grace@example.com",
@@ -105,7 +89,8 @@ async def test_update_rejects_duplicate_email(
 
 async def test_update_missing_user(client: httpx.AsyncClient) -> None:
     """Return 404 when updating an unknown user."""
-    _, headers = await register_user(client)
+    registered = await register_user(client)
+    headers = auth_header(registered["token"])
 
     response = await client.put(
         "/v1/users/999",
@@ -118,7 +103,8 @@ async def test_update_missing_user(client: httpx.AsyncClient) -> None:
 
 async def test_delete_removes_user(client: httpx.AsyncClient) -> None:
     """Delete the current user; its token stops working afterwards."""
-    body, headers = await register_user(client)
+    body = await register_user(client)
+    headers = auth_header(body["token"])
     user_id = body["user"]["id"]
 
     deleted = await client.delete(
@@ -136,7 +122,8 @@ async def test_delete_removes_user(client: httpx.AsyncClient) -> None:
 
 async def test_delete_missing_user(client: httpx.AsyncClient) -> None:
     """Return 404 when deleting an unknown user."""
-    _, headers = await register_user(client)
+    registered = await register_user(client)
+    headers = auth_header(registered["token"])
 
     response = await client.delete("/v1/users/999", headers=headers)
 

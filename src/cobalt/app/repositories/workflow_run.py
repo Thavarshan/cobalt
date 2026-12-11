@@ -11,6 +11,6 @@ class SqlWorkflowRunRepository(Repository[WorkflowRunRecord]):
 
     model = WorkflowRunRecord
 
-    async def find(self, run_id: UUID) -> WorkflowRunRecord | None:  # type: ignore[override]
-        """Return the run with ``run_id`` or ``None``."""
-        return await self.session.get(self.model, run_id)
+    async def find(self, identifier: int | UUID) -> WorkflowRunRecord | None:
+        """Return the run with ``identifier`` or ``None``."""
+        return await self.session.get(self.model, identifier)

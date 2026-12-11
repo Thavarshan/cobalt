@@ -1,7 +1,5 @@
 """Tests for request payloads and API resources."""
 
-from datetime import UTC, datetime
-
 import pytest
 from pydantic import ValidationError
 
@@ -12,18 +10,7 @@ from cobalt.app.http.requests.update_user import UpdateUserRequest
 from cobalt.app.http.resources.auth import AuthResource
 from cobalt.app.http.resources.user import UserResource
 from cobalt.app.http.resources.users import UsersResource
-from cobalt.app.models.user import User
-
-
-def build_user() -> User:
-    """Build an unsaved user for resource tests."""
-    return User(
-        id=1,
-        name="Ada",
-        email="ada@example.com",
-        password="hash",
-        created_at=datetime.now(UTC),
-    )
+from tests.unit.fakes import build_user
 
 
 @pytest.mark.parametrize(

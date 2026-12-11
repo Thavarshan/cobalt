@@ -1,9 +1,12 @@
 """Tests for the logging service provider."""
 
+import asyncio
+
 import pytest
 import structlog
 
 from cobalt.app.providers.logging import LoggingServiceProvider
+from cobalt.bootstrap import create_container
 from cobalt.config import Config
 
 
@@ -32,23 +35,18 @@ def test_configure_uses_console_renderer() -> None:
     assert isinstance(processors[-1], structlog.dev.ConsoleRenderer)
 
 
-def test_provider_configures_logging_on_start(
+def test_create_container_configures_logging(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Configure logging when the provider is created."""
-    config = Config({"logging": {"level": "DEBUG"}})
+    """Configure logging when the container is created."""
     configured: list[Config] = []
-
-    monkeypatch.setattr(
-        "cobalt.app.providers.logging.load_config",
-        lambda: config,
-    )
     monkeypatch.setattr(
         LoggingServiceProvider,
         "configure",
         staticmethod(configured.append),
     )
 
-    LoggingServiceProvider()
+    container = create_container()
+    asyncio.run(container.close())
 
-    assert configured == [config]
+    assert len(configured) == 1

@@ -37,6 +37,23 @@ class Config:
         """Return the value at ``key`` (for example ``"app.name"``)."""
         return self._values.get(key, default)
 
+    def get_str(self, key: str, default: str = "") -> str:
+        """Return the value at ``key`` as a string."""
+        return str(self.get(key, default))
+
+    def get_int(self, key: str, default: int = 0) -> int:
+        """Return the value at ``key`` as an integer."""
+        return int(self.get(key, default))
+
+    def get_float(self, key: str, default: float = 0.0) -> float:
+        """Return the value at ``key`` as a float."""
+        return float(self.get(key, default))
+
+    def get_bool(self, key: str, default: bool = False) -> bool:
+        """Return the value at ``key`` as a boolean."""
+        value = self.get(key, default)
+        return value if isinstance(value, bool) else bool(value)
+
     def section(self, name: str) -> dict[str, Any]:
         """Return the mapping at ``name`` using dot notation."""
         return cast("dict[str, Any]", dict(self._values.get(name, {})))

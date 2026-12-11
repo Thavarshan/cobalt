@@ -6,19 +6,7 @@ from structlog.testing import capture_logs
 
 from cobalt.app.queue.database_queue import DatabaseQueue
 from cobalt.app.queue.worker import QueueWorker
-
-
-async def register(client: httpx.AsyncClient) -> None:
-    """Register a user, which queues a welcome email."""
-    response = await client.post(
-        "/v1/register",
-        json={
-            "name": "Ada",
-            "email": "ada@example.com",
-            "password": "password123",
-        },
-    )
-    assert response.status_code == 201
+from tests.integration.helpers import register_user
 
 
 async def test_worker_processes_a_queued_welcome_email(
@@ -28,7 +16,7 @@ async def test_worker_processes_a_queued_welcome_email(
     """Release a welcome email job whose mailer is not configured."""
     container = application.state.container
     queue = await container.get(DatabaseQueue)
-    await register(client)
+    await register_user(client)
 
     assert await queue.size("mail") == 1
 

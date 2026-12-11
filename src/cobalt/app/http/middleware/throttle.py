@@ -24,8 +24,8 @@ async def throttle(request: Request) -> None:
     key = f"{address[0]}:{request.method}:{request.url.path}"
     allowed = await limiter.hit(
         key,
-        int(config.get("http.throttle.max_attempts", 5)),
-        float(config.get("http.throttle.window_seconds", 60)),
+        config.get_int("http.throttle.max_attempts", 5),
+        config.get_float("http.throttle.window_seconds", 60),
     )
     if not allowed:
         raise TooManyRequestsError

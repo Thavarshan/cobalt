@@ -30,15 +30,16 @@ class ProfilingMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         duration_ms = (time.perf_counter() - started) * 1000
         config = request.app.state.config
-        if bool(config.get("http.profiling.enabled", True)):
-            header = str(config.get("http.profiling.header", "Server-Timing"))
+        if config.get_bool("http.profiling.enabled", True):
+            header = config.get_str("http.profiling.header", "Server-Timing")
             timing = f"app;dur={duration_ms:.2f}"
             existing = response.headers.get(header)
             response.headers[header] = (
                 f"{existing}, {timing}" if existing else timing
             )
-        slow_request_ms = float(
-            config.get("http.profiling.slow_request_ms", 500),
+        slow_request_ms = config.get_float(
+            "http.profiling.slow_request_ms",
+            500,
         )
         if duration_ms >= slow_request_ms:
             logger.warning(

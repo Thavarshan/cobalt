@@ -3,27 +3,24 @@
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 import structlog
 from dishka import Provider
 
-from cobalt.config import Config, load_config
+if TYPE_CHECKING:
+    from cobalt.config import Config
 
 
 class LoggingServiceProvider(Provider):
-    """Configure structured logging when the container starts."""
-
-    def __init__(self) -> None:
-        """Apply the logging configuration from the YAML repository."""
-        super().__init__()
-        self.configure(load_config())
+    """Apply structured logging configuration at container creation."""
 
     @staticmethod
     def configure(config: Config) -> None:
         """Configure the standard library and ``structlog``."""
-        level_name = str(config.get("logging.level", "INFO")).upper()
+        level_name = config.get_str("logging.level", "INFO").upper()
         level = logging.getLevelNamesMapping().get(level_name, logging.INFO)
-        json_output = bool(config.get("logging.json", False))
+        json_output = config.get_bool("logging.json")
 
         logging.basicConfig(
             format="%(message)s",

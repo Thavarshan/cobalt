@@ -14,6 +14,7 @@ from cobalt.app.contracts.authenticator import Authenticator
 from cobalt.app.exceptions import AuthenticationError
 from cobalt.app.models.user import User
 from cobalt.app.providers.auth import AuthServiceProvider
+from tests.unit.fakes import build_user
 
 if TYPE_CHECKING:
     from cobalt.app.services.auth import AuthService
@@ -43,16 +44,6 @@ class FakeContainer:
     async def get(self, dependency: type[Authenticator]) -> FakeAuth:
         """Return the stored service."""
         return self.auth
-
-
-def build_user() -> User:
-    """Build an unsaved user."""
-    return User(
-        id=1,
-        name="Ada",
-        email="ada@example.com",
-        password="hash",
-    )
 
 
 def build_request(token: str | None = None) -> Request:

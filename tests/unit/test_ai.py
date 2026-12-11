@@ -26,7 +26,7 @@ from cobalt.app.repositories.workflow_run import SqlWorkflowRunRepository
 from cobalt.app.services.model_catalog import ModelCatalog
 from cobalt.app.services.workflow import WorkflowService
 from cobalt.config import Config
-from tests.unit.fakes import RecordingJobDispatcher
+from tests.unit.fakes import RecordingJobDispatcher, StubWorkflowRunRepository
 
 if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
@@ -258,29 +258,8 @@ async def test_run_workflow_job_runs_through_the_service() -> None:
 
 async def test_run_workflow_action_dispatches_the_job() -> None:
     """Record the run, queue the job and return its identifier."""
-
-    class StubRuns:
-        def __init__(self) -> None:
-            self.records: list[WorkflowRunRecord] = []
-
-        async def add(
-            self,
-            record: WorkflowRunRecord,
-        ) -> WorkflowRunRecord:
-            self.records.append(record)
-            return record
-
-        async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
-            return None
-
-        async def save(
-            self,
-            record: WorkflowRunRecord,
-        ) -> WorkflowRunRecord:
-            return record
-
     jobs = RecordingJobDispatcher()
-    runs = StubRuns()
+    runs = StubWorkflowRunRepository()
     action = RunWorkflowAction(
         jobs,
         cast("WorkflowRunRepository", runs),
@@ -331,24 +310,21 @@ async def test_workflow_controller_queues_the_run() -> None:
 
 async def test_workflow_controller_shows_owned_run() -> None:
     """Return the persisted run for its owner."""
-
-    class StubRuns:
-        async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
-            return WorkflowRunRecord(
-                id=run_id,
-                user_id=1,
-                status="completed",
-                model="gpt-4o",
-                prompt="hello",
-                response="hi",
-            )
-
+    record = WorkflowRunRecord(
+        id=uuid4(),
+        user_id=1,
+        status="completed",
+        model="gpt-4o",
+        prompt="hello",
+        response="hi",
+    )
+    runs = StubWorkflowRunRepository(record)
     current = User(id=1, name="Ada", email="ada@example.com", password="hash")
 
     resource = await WorkflowController().show(
-        uuid4(),
+        record.id,
         current,
-        cast("WorkflowRunRepository", StubRuns()),
+        cast("WorkflowRunRepository", runs),
     )
 
     assert resource.status == "completed"
@@ -357,18 +333,13 @@ async def test_workflow_controller_shows_owned_run() -> None:
 
 async def test_workflow_controller_rejects_missing_runs() -> None:
     """Raise not-found when the run does not exist."""
-
-    class StubRuns:
-        async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
-            return None
-
     current = User(id=1, name="Ada", email="ada@example.com", password="hash")
 
     with pytest.raises(WorkflowRunNotFoundError):
         await WorkflowController().show(
             uuid4(),
             current,
-            cast("WorkflowRunRepository", StubRuns()),
+            cast("WorkflowRunRepository", StubWorkflowRunRepository()),
         )
 
 

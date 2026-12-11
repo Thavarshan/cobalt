@@ -30,8 +30,7 @@ class ModelCatalog:
     @property
     def default(self) -> str | None:
         """Return the configured default model identifier."""
-        default = self._config.get("models.default")
-        return str(default) if default else None
+        return self._config.get_str("models.default") or None
 
     def all(self) -> list[ModelDefinition]:
         """Return every configured model."""
