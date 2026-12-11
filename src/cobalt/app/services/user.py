@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from sqlalchemy.exc import IntegrityError
+
 from cobalt.app.concerns import DispatchesEvents
 from cobalt.app.contracts.event_dispatcher import (  # noqa: TC001 - Dishka reads it
     EventDispatcher,
@@ -67,7 +69,7 @@ class UserService(DispatchesEvents):
             email=email,
             password=self.hasher.hash(password),
         )
-        user = await self.users.add(user)
+        user = await self._persist(user)
         await self.dispatch(
             UserRegistered(
                 user_id=user.id,
@@ -95,7 +97,8 @@ class UserService(DispatchesEvents):
             user.name = name
         if password is not None:
             user.password = self.hasher.hash(password)
-        user = await self.users.save(user)
+            user.token_version = (user.token_version or 0) + 1
+        user = await self._persist(user)
         await self.dispatch(
             UserUpdated(
                 user_id=user.id,
@@ -104,6 +107,12 @@ class UserService(DispatchesEvents):
             ),
         )
         return user
+
+    async def revoke_tokens(self, user_id: int) -> None:
+        """Invalidate every outstanding token for the user."""
+        user = await self.get(user_id)
+        user.token_version = (user.token_version or 0) + 1
+        await self.users.save(user)
 
     async def delete(self, user_id: int) -> None:
         """Delete the user with ``user_id``."""
@@ -119,6 +128,13 @@ class UserService(DispatchesEvents):
                 email=email,
             ),
         )
+
+    async def _persist(self, user: User) -> User:
+        """Save ``user``, mapping a lost duplicate-email race to a 422."""
+        try:
+            return await self.users.save(user)
+        except IntegrityError as exc:
+            raise EmailAlreadyRegisteredError(user.email) from exc
 
     @staticmethod
     def _require(user: User | None, user_id: int | None = None) -> User:

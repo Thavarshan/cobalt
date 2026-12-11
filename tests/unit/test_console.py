@@ -253,6 +253,9 @@ async def test_queue_status_prints_the_pending_count(
         async def size(self) -> int:
             return 3
 
+        async def failed_size(self) -> int:
+            return 1
+
     class FakeContainer:
         async def get(self, dependency: type[Any]) -> FakeQueue:
             return FakeQueue()
@@ -267,7 +270,9 @@ async def test_queue_status_prints_the_pending_count(
 
     await _queue_status()
 
-    assert capsys.readouterr().out.strip() == "Pending jobs: 3"
+    assert capsys.readouterr().out.strip() == (
+        "Pending jobs: 3\nFailed jobs: 1"
+    )
 
 
 def test_queue_clear_delegates_to_asyncio(

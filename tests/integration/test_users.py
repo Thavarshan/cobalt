@@ -117,26 +117,21 @@ async def test_update_missing_user(client: httpx.AsyncClient) -> None:
 
 
 async def test_delete_removes_user(client: httpx.AsyncClient) -> None:
-    """Delete a user and return 404 afterwards."""
-    _, headers = await register_user(client)
-    other, _ = await register_user(
-        client,
-        name="Grace",
-        email="grace@example.com",
-    )
-    other_id = other["user"]["id"]
+    """Delete the current user; its token stops working afterwards."""
+    body, headers = await register_user(client)
+    user_id = body["user"]["id"]
 
     deleted = await client.delete(
-        f"/v1/users/{other_id}",
+        f"/v1/users/{user_id}",
         headers=headers,
     )
     missing = await client.get(
-        f"/v1/users/{other_id}",
+        f"/v1/users/{user_id}",
         headers=headers,
     )
 
     assert deleted.status_code == 204
-    assert missing.status_code == 404
+    assert missing.status_code == 401
 
 
 async def test_delete_missing_user(client: httpx.AsyncClient) -> None:

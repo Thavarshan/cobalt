@@ -25,6 +25,14 @@ MIGRATION_MODULE = (
 JOBS_MIGRATION_MODULE = (
     "cobalt.database.migrations.versions.20261211_000000_0002_create_jobs_table"
 )
+TOKEN_VERSION_MIGRATION_MODULE = (
+    "cobalt.database.migrations.versions."
+    "20261211_010000_0003_add_token_version_to_users_table"
+)
+FAILED_JOBS_MIGRATION_MODULE = (
+    "cobalt.database.migrations.versions."
+    "20261211_010100_0004_create_failed_jobs_table"
+)
 
 
 class FakeTransaction:
@@ -193,6 +201,14 @@ class FakeOp:
         """Record a table drop."""
         self.calls.append(("drop_table", *args))
 
+    def add_column(self, *args: Any, **kwargs: Any) -> None:
+        """Record a column addition."""
+        self.calls.append(("add_column", *args))
+
+    def drop_column(self, *args: Any, **kwargs: Any) -> None:
+        """Record a column drop."""
+        self.calls.append(("drop_column", *args))
+
 
 def test_initial_migration_creates_and_drops_users() -> None:
     """Create the users table on upgrade and drop it on downgrade."""
@@ -232,3 +248,31 @@ def test_jobs_migration_creates_and_drops_jobs() -> None:
         "drop_table",
     ]
     assert operation.calls[0][1] == "jobs"
+
+
+def test_token_version_migration_adds_and_drops_column() -> None:
+    """Add and drop the users token version column."""
+    module = importlib.import_module(TOKEN_VERSION_MIGRATION_MODULE)
+    operation = FakeOp()
+    setattr(module, "op", operation)  # noqa: B010 - keep mypy happy
+
+    module.upgrade()
+    module.downgrade()
+
+    names = [call[0] for call in operation.calls]
+    assert names == ["add_column", "drop_column"]
+    assert operation.calls[0][1] == "users"
+
+
+def test_failed_jobs_migration_creates_and_drops_table() -> None:
+    """Create and drop the failed jobs table."""
+    module = importlib.import_module(FAILED_JOBS_MIGRATION_MODULE)
+    operation = FakeOp()
+    setattr(module, "op", operation)  # noqa: B010 - keep mypy happy
+
+    module.upgrade()
+    module.downgrade()
+
+    names = [call[0] for call in operation.calls]
+    assert names == ["create_table", "drop_table"]
+    assert operation.calls[0][1] == "failed_jobs"

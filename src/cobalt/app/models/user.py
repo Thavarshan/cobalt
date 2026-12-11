@@ -1,6 +1,6 @@
 """User model."""
 
-from sqlalchemy import String
+from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cobalt.app.concerns import HasTimestamps, Notifiable
@@ -16,3 +16,4 @@ class User(HasTimestamps, Notifiable, Base):
     name: Mapped[str] = mapped_column(String(255))
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password: Mapped[str] = mapped_column(String(255))
+    token_version: Mapped[int] = mapped_column(Integer, default=0)

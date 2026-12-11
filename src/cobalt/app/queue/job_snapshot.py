@@ -10,6 +10,7 @@ class JobSnapshot:
     """The data a worker needs to execute a reserved job."""
 
     id: UUID
+    queue: str
     name: str
     payload: dict[str, Any]
     attempts: int

@@ -33,8 +33,8 @@ class ResendMailer:
     async def send(self, message: MailMessage) -> None:
         """Send ``message`` as a plain-text email."""
         if not self._api_key:
-            logger.warning("mail_not_configured", to=message.to)
-            return
+            message_text = "Resend API key is not configured."
+            raise RuntimeError(message_text)
 
         payload: dict[str, object] = {
             "from": self._sender,
@@ -46,16 +46,8 @@ class ResendMailer:
             "Authorization": f"Bearer {self._api_key}",
         }
 
-        try:
-            response = await self._post(payload, headers)
-            response.raise_for_status()
-        except httpx.HTTPError as exc:
-            logger.error(
-                "mail_delivery_failed",
-                to=message.to,
-                error=str(exc),
-            )
-            return
+        response = await self._post(payload, headers)
+        response.raise_for_status()
 
         logger.info(
             "mail_sent",

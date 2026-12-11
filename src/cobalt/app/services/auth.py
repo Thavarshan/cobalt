@@ -64,20 +64,28 @@ class AuthService(DispatchesEvents):
         payload = self.tokens.decode(token)
         try:
             user_id = int(str(payload.get("sub")))
+            version = int(str(payload.get("ver", 0)))
         except (TypeError, ValueError) as exc:
             raise InvalidTokenError from exc
         try:
-            return await self.users.get(user_id)
+            user = await self.users.get(user_id)
         except UserNotFoundError as exc:
             raise InvalidTokenError from exc
+        if version != (user.token_version or 0):
+            raise InvalidTokenError
+        return user
 
     async def logout(self, user: User) -> None:
-        """End the session for ``user``."""
+        """End the session for ``user``, revoking its tokens."""
+        await self.users.revoke_tokens(user.id)
         await self.dispatch(
             UserLoggedOut(user_id=user.id, email=user.email),
         )
 
     def _result(self, user: User) -> AuthResult:
         """Issue an access token for ``user``."""
-        token, expires_in = self.tokens.encode(user.id)
+        token, expires_in = self.tokens.encode(
+            user.id,
+            user.token_version or 0,
+        )
         return AuthResult(user=user, token=token, expires_in=expires_in)

@@ -31,7 +31,7 @@ The application is then available at `http://127.0.0.1:8000`, with:
 - `GET /v1/me` — current user (requires a token)
 - `POST /v1/logout` — end the request (requires a token)
 - `GET /v1/models` — available AI models (requires a token)
-- `/v1/users` — list, show, update and delete users (requires a token)
+- `/v1/users` — the current user's record: show, update and delete (requires a token; other users' records return `403`)
 - `/docs` — OpenAPI documentation
 
 ## Commands
@@ -57,7 +57,7 @@ The `Makefile` is the entry point for running the application. Run `make` or
 | `make migration`           | Create a migration (`NAME="add a table"`)            |
 | `make seed`                | Seed the database                                    |
 | `make queue-work`          | Run the queue worker                                 |
-| `make queue-status`        | Show the number of waiting jobs                      |
+| `make queue-status`        | Show waiting and failed job counts                     |
 | `make queue-clear`         | Remove every waiting job                             |
 | `make clean`               | Remove caches and build artifacts                    |
 
@@ -116,6 +116,7 @@ configured from `src/cobalt/config/http.yaml`:
 - `ProfilingMiddleware` — adds a `Server-Timing` header and logs slow requests.
 - `RequestLogMiddleware` — structured request logging.
 - `ForceJsonMiddleware` — rejects browser/HTML requests with `406` and non-JSON bodies with `415`.
+- `ThrottleMiddleware` — limits repeated requests to the configured auth paths per client, returning `429` when exceeded.
 - `AuthenticateMiddleware` — enforces bearer authentication on configured protected prefixes, with public paths exempted. This is the single entry point for request authentication; token decoding is cached on the request so route dependencies reuse the same user.
 
 Authentication is applied centrally from `src/cobalt/config/http.yaml`: paths under `/v1` are protected except the configured public paths (`/v1/register`, `/v1/login`, and the documentation/health routes). Route definitions therefore stay focused on paths and controller actions, while the middleware owns the security boundary.
@@ -311,7 +312,11 @@ Transport contracts are bound by dedicated providers: `MailServiceProvider`,
 listener wiring lives in `EventServiceProvider`.
 
 Reusable model and service behavior belongs in `src/cobalt/app/concerns/`:
-`HasTimestamps`, `Notifiable` and `DispatchesEvents`.
+`HasTimestamps`, `Notifiable`, `DispatchesEvents` and `AuthorizesRequests`
+(the base controller's authorization trait). Authorization decisions live in
+`src/cobalt/app/policies/` (`UserPolicy`), mirroring Laravel: controllers call
+`authorize("update", current_user, record)` and the trait raises `403` when
+the policy denies it.
 
 Print application information:
 
@@ -396,6 +401,7 @@ The layout follows a layered application structure:
 | `src/cobalt/app/exceptions/`           | Exception classes and HTTP rendering                     |
 | `src/cobalt/app/contracts/`            | Repository, service and infrastructure contracts         |
 | `src/cobalt/app/concerns/`             | Reusable model and service behavior                      |
+| `src/cobalt/app/policies/`             | Authorization policies                                   |
 | `src/cobalt/app/providers/`            | Service providers (Dishka)                               |
 | `src/cobalt/app/actions/`              | Single-purpose use cases                                 |
 | `src/cobalt/app/services/`             | Business logic                                           |

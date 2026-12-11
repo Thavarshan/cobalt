@@ -3,6 +3,7 @@
 import json
 
 import httpx
+import pytest
 from structlog.testing import capture_logs
 
 from cobalt.app.mail import (
@@ -84,14 +85,14 @@ async def test_resend_mailer_sends_a_text_email() -> None:
     assert logs[0]["provider"] == "resend"
 
 
-async def test_resend_mailer_skips_sending_without_a_key() -> None:
-    """Log a warning when the Resend API key is missing."""
+async def test_resend_mailer_raises_without_a_key() -> None:
+    """Fail loudly when the Resend API key is missing."""
     mailer = ResendMailer(
         api_key="",
         sender="Cobalt <noreply@example.com>",
     )
 
-    with capture_logs() as logs:
+    with pytest.raises(RuntimeError, match="not configured"):
         await mailer.send(
             MailMessage(
                 to="ada@example.com",
@@ -100,11 +101,9 @@ async def test_resend_mailer_skips_sending_without_a_key() -> None:
             ),
         )
 
-    assert logs[0]["event"] == "mail_not_configured"
 
-
-async def test_resend_mailer_logs_delivery_failures() -> None:
-    """Log Resend API failures without interrupting the caller."""
+async def test_resend_mailer_propagates_delivery_failures() -> None:
+    """Let Resend API failures propagate so jobs can retry or fail."""
     mailer = ResendMailer(
         api_key="resend-key",
         sender="Cobalt <noreply@example.com>",
@@ -113,7 +112,7 @@ async def test_resend_mailer_logs_delivery_failures() -> None:
         ),
     )
 
-    with capture_logs() as logs:
+    with pytest.raises(httpx.HTTPStatusError):
         await mailer.send(
             MailMessage(
                 to="ada@example.com",
@@ -121,7 +120,3 @@ async def test_resend_mailer_logs_delivery_failures() -> None:
                 body="Hi Ada",
             ),
         )
-
-    assert logs[0]["event"] == "mail_delivery_failed"
-    assert logs[0]["to"] == "ada@example.com"
-    assert "error" in logs[0]

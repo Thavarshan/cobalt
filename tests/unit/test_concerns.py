@@ -2,9 +2,15 @@
 
 import pytest
 
-from cobalt.app.concerns import DispatchesEvents, Notifiable
+from cobalt.app.concerns import (
+    AuthorizesRequests,
+    DispatchesEvents,
+    Notifiable,
+)
 from cobalt.app.events import UserUpdated
+from cobalt.app.exceptions import ForbiddenError
 from cobalt.app.models.user import User
+from cobalt.app.policies import UserPolicy
 from tests.unit.fakes import RecordingDispatcher
 
 
@@ -42,3 +48,35 @@ async def test_dispatches_events_concern(
     await service.dispatch(event)
 
     assert dispatcher.events == [event]
+
+
+def build_user(user_id: int, email: str) -> User:
+    """Build an unsaved user for policy tests."""
+    return User(id=user_id, name="Ada", email=email, password="hash")
+
+
+def test_user_policy_allows_only_own_record() -> None:
+    """Allow viewing, updating and deleting only one's own record."""
+    owner = build_user(1, "ada@example.com")
+    other = build_user(2, "grace@example.com")
+    policy = UserPolicy()
+
+    assert policy.view(owner, owner)
+    assert policy.update(owner, owner)
+    assert policy.delete(owner, owner)
+    assert not policy.view(owner, other)
+    assert not policy.update(owner, other)
+    assert not policy.delete(owner, other)
+
+
+def test_authorizes_requests_raises_forbidden() -> None:
+    """Raise when the policy denies the action, pass otherwise."""
+    owner = build_user(1, "ada@example.com")
+    other = build_user(2, "grace@example.com")
+    controller = AuthorizesRequests()
+    controller.policy = UserPolicy()
+
+    controller.authorize("view", owner, owner)
+
+    with pytest.raises(ForbiddenError):
+        controller.authorize("view", owner, other)

@@ -124,6 +124,9 @@ async def test_logout_dispatches_event(
     assert isinstance(event, UserLoggedOut)
     assert event.user_id == result.user.id
 
+    with pytest.raises(InvalidTokenError):
+        await service.user_from_token(result.token)
+
 
 async def test_user_from_token(
     session: AsyncSession,
@@ -165,6 +168,46 @@ async def test_user_from_token_rejects_missing_subject(
     service = build_auth_service(session, jwt_config, dispatcher)
     token = jwt.encode(
         {"iss": "cobalt"},
+        "test-secret-test-secret-test-secret",
+        algorithm="HS256",
+    )
+
+    with pytest.raises(InvalidTokenError):
+        await service.user_from_token(token)
+
+
+async def test_user_from_token_rejects_stale_token_version(
+    session: AsyncSession,
+    jwt_config: Config,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Reject a token whose version no longer matches the user."""
+    service = build_auth_service(session, jwt_config, dispatcher)
+    result = await service.register(
+        name="Ada",
+        email="ada@example.com",
+        password="password123",
+    )
+    token, _ = JwtService(jwt_config).encode(result.user.id, version=99)
+
+    with pytest.raises(InvalidTokenError):
+        await service.user_from_token(token)
+
+
+async def test_user_from_token_rejects_non_integer_version(
+    session: AsyncSession,
+    jwt_config: Config,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Reject a token whose version claim is not an integer."""
+    service = build_auth_service(session, jwt_config, dispatcher)
+    result = await service.register(
+        name="Ada",
+        email="ada@example.com",
+        password="password123",
+    )
+    token = jwt.encode(
+        {"sub": str(result.user.id), "ver": "current", "iss": "cobalt"},
         "test-secret-test-secret-test-secret",
         algorithm="HS256",
     )

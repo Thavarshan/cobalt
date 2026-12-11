@@ -179,3 +179,85 @@ async def test_logout(client: httpx.AsyncClient) -> None:
     )
 
     assert response.status_code == 204
+
+
+async def test_logout_revokes_the_token(
+    client: httpx.AsyncClient,
+) -> None:
+    """Reject the token used to log out on later requests."""
+    body = await register(client)
+    headers = auth_header(body["token"])
+
+    await client.post("/v1/logout", headers=headers)
+    response = await client.get("/v1/me", headers=headers)
+
+    assert response.status_code == 401
+
+
+async def test_password_change_revokes_the_token(
+    client: httpx.AsyncClient,
+) -> None:
+    """Reject tokens issued before a password change."""
+    body = await register(client)
+    headers = auth_header(body["token"])
+    user_id = body["user"]["id"]
+
+    updated = await client.put(
+        f"/v1/users/{user_id}",
+        headers=headers,
+        json={"password": "new-password-123"},
+    )
+    assert updated.status_code == 200
+
+    rejected = await client.get("/v1/me", headers=headers)
+    assert rejected.status_code == 401
+
+    logged_in = await client.post(
+        "/v1/login",
+        json={"email": "ada@example.com", "password": "new-password-123"},
+    )
+    assert logged_in.status_code == 200
+
+
+async def test_user_list_contains_only_the_current_user(
+    client: httpx.AsyncClient,
+) -> None:
+    """Never expose other users through the collection endpoint."""
+    first = await register(client)
+    await register(client, email="grace@example.com")
+
+    response = await client.get(
+        "/v1/users",
+        headers=auth_header(first["token"]),
+    )
+
+    assert response.status_code == 200
+    assert [user["email"] for user in response.json()["data"]] == [
+        "ada@example.com",
+    ]
+
+
+async def test_user_cannot_access_another_user(
+    client: httpx.AsyncClient,
+) -> None:
+    """Forbid showing, updating and deleting another user's record."""
+    first = await register(client)
+    second = await register(client, email="grace@example.com")
+    headers = auth_header(first["token"])
+    other_id = second["user"]["id"]
+
+    shown = await client.get(f"/v1/users/{other_id}", headers=headers)
+    updated = await client.put(
+        f"/v1/users/{other_id}",
+        headers=headers,
+        json={"name": "Grace Hopper"},
+    )
+    deleted = await client.delete(
+        f"/v1/users/{other_id}",
+        headers=headers,
+    )
+
+    assert shown.status_code == 403
+    assert shown.json()["code"] == "forbidden"
+    assert updated.status_code == 403
+    assert deleted.status_code == 403

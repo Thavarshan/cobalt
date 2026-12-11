@@ -112,7 +112,7 @@ class QueueWorker:
             )
             return
 
-        await self._queue.discard(snapshot.id)
+        await self._queue.fail(snapshot, exc)
         logger.error(
             "job_failed",
             job=snapshot.name,

@@ -12,8 +12,12 @@ if TYPE_CHECKING:
 class TokenService(Protocol):
     """Encode and decode access tokens."""
 
-    def encode(self, user_id: int) -> tuple[str, int]:
-        """Return an access token and its lifetime in seconds."""
+    def encode(self, user_id: int, version: int = 0) -> tuple[str, int]:
+        """Return an access token and its lifetime in seconds.
+
+        ``version`` must match the user's current token version for the
+        token to be accepted later.
+        """
 
     def decode(self, token: str) -> Mapping[str, Any]:
         """Return the token claims, raising when invalid."""

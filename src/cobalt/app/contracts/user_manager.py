@@ -41,3 +41,6 @@ class UserManager(Protocol):
 
     async def delete(self, user_id: int) -> None:
         """Delete the user with ``user_id``."""
+
+    async def revoke_tokens(self, user_id: int) -> None:
+        """Invalidate every outstanding token for the user."""

@@ -9,6 +9,8 @@ class SendWelcomeEmailJob(Job):
     """Queue the welcome email sent after registration."""
 
     queue = "mail"
+    tries = 3
+    backoff = (5.0, 30.0, 120.0)
 
     name: str
     email: str

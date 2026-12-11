@@ -7,11 +7,13 @@ from typing import TYPE_CHECKING, Any, cast
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from structlog.testing import capture_logs
 
 from cobalt.app.contracts.mailer import Mailer
 from cobalt.app.jobs import Job
+from cobalt.app.models.failed_job import FailedJobRecord
 from cobalt.app.models.job import JobRecord
 from cobalt.app.queue.database_queue import DatabaseQueue
 from cobalt.app.queue.dispatcher import QueueDispatcher
@@ -250,6 +252,31 @@ async def test_database_queue_discard_ignores_missing_jobs(
     await queue.discard(job_id)
 
 
+async def test_database_queue_records_failed_jobs(
+    engine: AsyncEngine,
+) -> None:
+    """Move an exhausted job into the failed jobs record."""
+    queue = DatabaseQueue(engine)
+    await enqueue(engine, QueueJob(value="hello"))
+    snapshot = await queue.reserve(worker="worker-1")
+    assert snapshot is not None
+
+    await queue.fail(snapshot, RuntimeError("boom"))
+
+    assert await queue.size() == 0
+    assert await queue.failed_size() == 1
+    assert await queue.failed_size("reports") == 1
+    assert await queue.failed_size("mail") == 0
+    async with AsyncSession(engine) as session:
+        record = (await session.scalars(select(FailedJobRecord))).one()
+        assert record.queue == "reports"
+        assert record.name == QueueJob.path()
+        assert record.payload == {"value": "hello"}
+        assert record.exception == "RuntimeError"
+        assert record.message == "boom"
+        assert record.attempts == 1
+
+
 async def test_job_resolver_resolves_services() -> None:
     """Resolve the service types declared by a handler."""
     mailer = RecordingMailer()
@@ -293,6 +320,7 @@ def test_backoff_uses_the_last_configured_delay() -> None:
     snapshot = JobSnapshot(
         id=uuid4(),
         name=QueueJob.path(),
+        queue="reports",
         payload={},
         attempts=9,
         max_attempts=10,
@@ -308,6 +336,7 @@ def test_backoff_defaults_to_zero() -> None:
     snapshot = JobSnapshot(
         id=uuid4(),
         name=QueueJob.path(),
+        queue="reports",
         payload={},
         attempts=1,
         max_attempts=1,

@@ -70,6 +70,49 @@ async def test_create_rejects_duplicate_email(
     assert len(dispatcher.events) == 1
 
 
+async def test_create_maps_duplicate_race_to_registered_error(
+    session: AsyncSession,
+    dispatcher: RecordingDispatcher,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Report a lost check-then-insert race as a duplicate email."""
+    service = build_user_service(session, dispatcher)
+    await service.create(
+        name="Ada",
+        email="ada@example.com",
+        password="password123",
+    )
+
+    async def email_missing(email: str) -> bool:
+        return False
+
+    monkeypatch.setattr(service.users, "email_exists", email_missing)
+
+    with pytest.raises(EmailAlreadyRegisteredError):
+        await service.create(
+            name="Grace",
+            email="ada@example.com",
+            password="password123",
+        )
+
+
+async def test_revoke_tokens_increments_version(
+    session: AsyncSession,
+    dispatcher: RecordingDispatcher,
+) -> None:
+    """Invalidate outstanding tokens by bumping the token version."""
+    service = build_user_service(session, dispatcher)
+    user = await service.create(
+        name="Ada",
+        email="ada@example.com",
+        password="password123",
+    )
+
+    await service.revoke_tokens(user.id)
+
+    assert user.token_version == 1
+
+
 async def test_get_unknown_user(
     session: AsyncSession,
     dispatcher: RecordingDispatcher,
@@ -102,6 +145,7 @@ async def test_update_fields(
 
     assert updated.name == "Ada Lovelace"
     assert updated.email == "ada.lovelace@example.com"
+    assert updated.token_version == 1
     assert verify_password("new-password", updated.password)
     event = dispatcher.events[-1]
     assert isinstance(event, UserUpdated)

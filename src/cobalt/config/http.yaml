@@ -31,3 +31,10 @@ auth:
     - /openapi.json
     - /v1/register
     - /v1/login
+
+throttle:
+  max_attempts: 5
+  window_seconds: 60
+  paths:
+    - /v1/login
+    - /v1/register

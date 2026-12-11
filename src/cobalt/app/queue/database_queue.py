@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from cobalt.app.models.failed_job import FailedJobRecord
 from cobalt.app.models.job import JobRecord
 from cobalt.app.queue.job_snapshot import JobSnapshot
 
@@ -87,6 +88,31 @@ class DatabaseQueue:
         """Remove a job that exhausted its attempts."""
         await self.complete(job_id)
 
+    async def fail(self, snapshot: JobSnapshot, error: Exception) -> None:
+        """Record ``snapshot`` as failed and remove it from the queue."""
+        async with self._sessions() as session, session.begin():
+            session.add(
+                FailedJobRecord(
+                    queue=snapshot.queue,
+                    name=snapshot.name,
+                    payload=dict(snapshot.payload),
+                    exception=type(error).__name__,
+                    message=str(error),
+                    attempts=snapshot.attempts,
+                ),
+            )
+            await session.execute(
+                delete(JobRecord).where(JobRecord.id == snapshot.id),
+            )
+
+    async def failed_size(self, queue: str | None = None) -> int:
+        """Return the number of failed jobs in ``queue``."""
+        async with self._sessions() as session:
+            statement = select(func.count()).select_from(FailedJobRecord)
+            if queue is not None:
+                statement = statement.where(FailedJobRecord.queue == queue)
+            return int(await session.scalar(statement) or 0)
+
     async def release(self, job_id: UUID, *, delay: float) -> None:
         """Return a failed job to the queue after ``delay`` seconds."""
         async with self._sessions() as session, session.begin():
@@ -135,6 +161,7 @@ class DatabaseQueue:
         """Build an immutable snapshot from ``record``."""
         return JobSnapshot(
             id=record.id,
+            queue=record.queue,
             name=record.name,
             payload=dict(record.payload),
             attempts=record.attempts,

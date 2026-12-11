@@ -25,7 +25,7 @@ async def test_worker_processes_a_queued_welcome_email(
     client: httpx.AsyncClient,
     application: FastAPI,
 ) -> None:
-    """Run a queued mail job through the full worker stack."""
+    """Release a welcome email job whose mailer is not configured."""
     container = application.state.container
     queue = await container.get(DatabaseQueue)
     await register(client)
@@ -36,5 +36,6 @@ async def test_worker_processes_a_queued_welcome_email(
     with capture_logs() as logs:
         await worker.work(once=True)
 
-    assert await queue.size("mail") == 0
-    assert any(entry["event"] == "mail_not_configured" for entry in logs)
+    assert await queue.size("mail") == 1
+    assert await queue.failed_size("mail") == 0
+    assert any(entry["event"] == "job_released" for entry in logs)

@@ -7,6 +7,7 @@ from cobalt.app.actions.register_user import RegisterUserAction
 from cobalt.app.contracts.authenticator import (
     Authenticator,
 )
+from cobalt.app.http.controllers.controller import Controller
 from cobalt.app.http.requests.login_user import LoginUserRequest
 from cobalt.app.http.requests.store_user import StoreUserRequest
 from cobalt.app.http.resources.auth import AuthResource
@@ -14,7 +15,7 @@ from cobalt.app.http.resources.user import UserResource
 from cobalt.app.models.user import User
 
 
-class AuthController:
+class AuthController(Controller):
     """Handle registration and authentication requests."""
 
     async def register(

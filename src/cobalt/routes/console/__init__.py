@@ -134,6 +134,7 @@ async def _queue_status() -> None:
     async with _container() as container:
         queue = await container.get(DatabaseQueue)
         print(f"Pending jobs: {await queue.size()}")
+        print(f"Failed jobs: {await queue.failed_size()}")
 
 
 def queue_clear() -> None:

@@ -16,6 +16,7 @@ def test_encode_and_decode_round_trip(jwt_config: Config) -> None:
 
     assert expires_in == 3600
     assert payload["sub"] == "42"
+    assert payload["ver"] == 0
     assert payload["iss"] == "cobalt"
 
 

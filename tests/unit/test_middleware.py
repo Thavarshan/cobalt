@@ -15,6 +15,7 @@ from cobalt.app.http.middleware.force_json import (
     is_json_content_type,
 )
 from cobalt.app.http.middleware.profiling import ProfilingMiddleware
+from cobalt.app.http.middleware.throttle import ThrottleMiddleware
 from cobalt.app.support.path import matches_path
 from cobalt.config import Config
 
@@ -301,3 +302,68 @@ async def test_force_json_allows_bodyless_post() -> None:
     response = await request(app, "POST", "/echo")
 
     assert response.status_code == 200
+
+
+async def test_throttle_limits_configured_paths() -> None:
+    """Reject clients that exceed the limit on configured paths."""
+    app = build_app(
+        ThrottleMiddleware,
+        config={
+            "http": {
+                "throttle": {
+                    "max_attempts": 2,
+                    "window_seconds": 60,
+                    "paths": ["/echo"],
+                },
+            },
+        },
+    )
+
+    first = await request(app, "POST", "/echo", json={})
+    second = await request(app, "POST", "/echo", json={})
+    third = await request(app, "POST", "/echo", json={})
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert third.status_code == 429
+    assert third.json()["code"] == "too_many_requests"
+
+
+async def test_throttle_ignores_unconfigured_paths() -> None:
+    """Do not limit paths outside the throttle configuration."""
+    app = build_app(
+        ThrottleMiddleware,
+        config={
+            "http": {
+                "throttle": {
+                    "max_attempts": 1,
+                    "window_seconds": 60,
+                    "paths": ["/echo"],
+                },
+            },
+        },
+    )
+
+    for _ in range(3):
+        response = await request(app, "GET", "/ping")
+        assert response.status_code == 200
+
+
+async def test_throttle_expires_old_hits() -> None:
+    """Forget hits that fall outside the configured window."""
+    app = build_app(
+        ThrottleMiddleware,
+        config={
+            "http": {
+                "throttle": {
+                    "max_attempts": 1,
+                    "window_seconds": 0,
+                    "paths": ["/echo"],
+                },
+            },
+        },
+    )
+
+    for _ in range(3):
+        response = await request(app, "POST", "/echo", json={})
+        assert response.status_code == 200

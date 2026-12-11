@@ -15,13 +15,13 @@ async def test_user_controller_index(
 ) -> None:
     """Serialise every user into the collection resource."""
     service = build_user_service(session, dispatcher)
-    await service.create(
+    user = await service.create(
         name="Ada",
         email="ada@example.com",
         password="password123",
     )
 
-    resource = await UserController().index(service)
+    resource = await UserController().index(user)
 
     assert len(resource.data) == 1
     assert resource.data[0].email == "ada@example.com"

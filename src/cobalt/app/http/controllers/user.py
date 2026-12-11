@@ -7,36 +7,49 @@ from cobalt.app.actions.update_user import UpdateUserAction
 from cobalt.app.contracts.user_manager import (
     UserManager,
 )
+from cobalt.app.http.controllers.controller import Controller
 from cobalt.app.http.requests.update_user import UpdateUserRequest
 from cobalt.app.http.resources.user import UserResource
 from cobalt.app.http.resources.users import UsersResource
+from cobalt.app.models.user import User
+from cobalt.app.policies import UserPolicy
 
 
-class UserController:
-    """Handle requests for the user resource."""
+class UserController(Controller):
+    """Handle requests for the authenticated user's own record."""
 
-    async def index(self, users: FromDishka[UserManager]) -> UsersResource:
-        """List every user."""
-        records = await users.list()
+    def __init__(self) -> None:
+        """Bind the user policy used for authorization."""
+        self.policy = UserPolicy()
+
+    async def index(self, current: FromDishka[User]) -> UsersResource:
+        """List the authenticated user."""
         return UsersResource(
-            data=[UserResource.model_validate(record) for record in records],
+            data=[UserResource.model_validate(current)],
         )
 
     async def show(
         self,
         user_id: int,
+        current: FromDishka[User],
         users: FromDishka[UserManager],
     ) -> UserResource:
-        """Show a single user."""
-        return UserResource.model_validate(await users.get(user_id))
+        """Show the authenticated user."""
+        record = await users.get(user_id)
+        self.authorize("view", current, record)
+        return UserResource.model_validate(record)
 
     async def update(
         self,
         user_id: int,
+        current: FromDishka[User],
+        users: FromDishka[UserManager],
         request: UpdateUserRequest,
         action: FromDishka[UpdateUserAction],
     ) -> UserResource:
-        """Update a user."""
+        """Update the authenticated user."""
+        record = await users.get(user_id)
+        self.authorize("update", current, record)
         return UserResource.model_validate(
             await action.execute(
                 user_id,
@@ -49,7 +62,11 @@ class UserController:
     async def destroy(
         self,
         user_id: int,
+        current: FromDishka[User],
+        users: FromDishka[UserManager],
         action: FromDishka[DeleteUserAction],
     ) -> None:
-        """Delete a user."""
+        """Delete the authenticated user."""
+        record = await users.get(user_id)
+        self.authorize("delete", current, record)
         await action.execute(user_id)

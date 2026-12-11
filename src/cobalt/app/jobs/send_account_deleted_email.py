@@ -9,6 +9,8 @@ class SendAccountDeletedEmailJob(Job):
     """Queue the email sent after an account deletion."""
 
     queue = "mail"
+    tries = 3
+    backoff = (5.0, 30.0, 120.0)
 
     name: str
     email: str
