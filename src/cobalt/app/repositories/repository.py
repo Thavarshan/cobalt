@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING
 
 from sqlalchemy import select
@@ -10,18 +11,42 @@ from sqlalchemy.ext.asyncio import (  # noqa: TC002 - Dishka reads it
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import AsyncGenerator, Sequence
     from uuid import UUID
 
 
 class Repository[ModelT]:
-    """Generic data-access helpers built on SQLAlchemy."""
+    """Generic data-access helpers built on SQLAlchemy.
+
+    Methods flush to the session; the request-scoped session owns the
+    outer transaction (commit/rollback there), and :meth:`transaction`
+    provides explicit blocks for multi-write operations.
+    """
 
     model: type[ModelT]
 
     def __init__(self, session: AsyncSession) -> None:
         """Store the request-scoped database session."""
         self.session: AsyncSession = session
+
+    @asynccontextmanager
+    async def transaction(self) -> AsyncGenerator[None, None]:
+        """Run the block in a database transaction.
+
+        Commits on success and rolls back on error. Nested calls use a
+        SAVEPOINT, mirroring Laravel's ``DB::transaction`` nesting:
+
+        ```python
+        async with repository.transaction():
+            await repository.add(user)
+        ```
+        """
+        if self.session.in_transaction():
+            async with self.session.begin_nested():
+                yield
+        else:
+            async with self.session.begin():
+                yield
 
     async def find(self, identifier: int | UUID) -> ModelT | None:
         """Return the record with ``identifier`` or ``None``."""

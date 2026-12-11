@@ -69,14 +69,15 @@ class UserService(DispatchesEvents):
             email=email,
             password=self.hasher.hash(password),
         )
-        user = await self._persist(user)
-        await self.dispatch(
-            UserRegistered(
-                user_id=user.id,
-                name=user.name,
-                email=user.email,
-            ),
-        )
+        async with self.users.transaction():
+            user = await self._persist(user)
+            await self.dispatch(
+                UserRegistered(
+                    user_id=user.id,
+                    name=user.name,
+                    email=user.email,
+                ),
+            )
         return user
 
     async def update(
@@ -98,14 +99,15 @@ class UserService(DispatchesEvents):
         if password is not None:
             user.password = self.hasher.hash(password)
             user.token_version = (user.token_version or 0) + 1
-        user = await self._persist(user)
-        await self.dispatch(
-            UserUpdated(
-                user_id=user.id,
-                name=user.name,
-                email=user.email,
-            ),
-        )
+        async with self.users.transaction():
+            user = await self._persist(user)
+            await self.dispatch(
+                UserUpdated(
+                    user_id=user.id,
+                    name=user.name,
+                    email=user.email,
+                ),
+            )
         return user
 
     async def revoke_tokens(self, user_id: int) -> None:
@@ -120,14 +122,15 @@ class UserService(DispatchesEvents):
         user_id_value = user.id
         name = user.name
         email = user.email
-        await self.users.delete(user)
-        await self.dispatch(
-            UserDeleted(
-                user_id=user_id_value,
-                name=name,
-                email=email,
-            ),
-        )
+        async with self.users.transaction():
+            await self.users.delete(user)
+            await self.dispatch(
+                UserDeleted(
+                    user_id=user_id_value,
+                    name=name,
+                    email=email,
+                ),
+            )
 
     async def _persist(self, user: User) -> User:
         """Save ``user``, mapping a lost duplicate-email race to a 422."""

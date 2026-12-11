@@ -387,6 +387,16 @@ seeders (`src/cobalt/database/seeders/`) populate the database. The
 `UserFactory` and `UserSeeder` are wired to the `User` model and resolved
 from the container.
 
+Repositories expose Laravel-style transactions as an async context manager
+for multi-write operations. Writes commit on success and roll back on error;
+nested blocks use a SAVEPOINT, like Laravel's `DB::transaction`:
+
+```python
+async with repository.transaction():
+    user = await repository.add(user)
+    await dispatch(UserRegistered(...))
+```
+
 ## Environment
 
 Copy the example file and adjust it for your machine:
@@ -470,7 +480,9 @@ Install development dependencies:
 make install
 ```
 
-Run tests:
+Run tests (requires a running Postgres — the suite uses a `<database>_test`
+database such as `cobalt_test`, created automatically and truncated between
+tests; start one with `docker compose up db` or your local server):
 
 ```bash
 make test

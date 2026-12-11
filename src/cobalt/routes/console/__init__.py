@@ -14,7 +14,7 @@ from cobalt.app.support.key import generate_key, write_app_key
 from cobalt.config import ENV_FILE, load_config
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncGenerator
 
     from alembic.config import Config as AlembicConfig
     from dishka import AsyncContainer
@@ -23,7 +23,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[4]
 
 
 @asynccontextmanager
-async def _container() -> AsyncIterator[AsyncContainer]:
+async def _container() -> AsyncGenerator[AsyncContainer, None]:
     """Open the application container for a console command."""
     from cobalt.bootstrap import create_container
 

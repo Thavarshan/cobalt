@@ -122,9 +122,7 @@ async def test_job_repository_applies_a_delay(session: AsyncSession) -> None:
 
     record = await session.get(JobRecord, job_id)
     assert record is not None
-    assert record.available_at >= (before + timedelta(seconds=30)).replace(
-        tzinfo=None
-    )
+    assert record.available_at >= before + timedelta(seconds=30)
 
 
 async def test_dispatcher_persists_and_logs(session: AsyncSession) -> None:

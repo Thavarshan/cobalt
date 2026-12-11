@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator  # noqa: TC003 - Dishka reads it
+from collections.abc import AsyncGenerator  # noqa: TC003 - Dishka reads it
 from typing import Any
 
 from dishka import Provider, Scope, provide
@@ -53,7 +53,7 @@ class AiServiceProvider(Provider):
     async def checkpointer(
         self,
         config: Config,
-    ) -> AsyncIterator[BaseCheckpointSaver[Any]]:
+    ) -> AsyncGenerator[BaseCheckpointSaver[Any], None]:
         """Provide the configured graph checkpointer."""
         if config.get_str("ai.checkpoint", "memory").lower() == "postgres":
             async with AsyncPostgresSaver.from_conn_string(

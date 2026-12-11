@@ -128,3 +128,33 @@ async def test_rate_limit_hit_recovers_from_create_race(
     record = await repository.find_by_key("race")
     assert record is not None
     assert record.count == 2
+
+
+async def test_transaction_commits_on_success(
+    session: AsyncSession,
+) -> None:
+    """Persist writes made inside the transaction block."""
+    repository = SqlUserRepository(session)
+
+    async with repository.transaction():
+        await repository.add(
+            User(name="Ada", email="ada@example.com", password="hash"),
+        )
+
+    assert await repository.find_by_email("ada@example.com") is not None
+
+
+async def test_transaction_rolls_back_on_error(
+    session: AsyncSession,
+) -> None:
+    """Discard writes made inside a failed transaction block."""
+    repository = SqlUserRepository(session)
+
+    with pytest.raises(RuntimeError, match="boom"):
+        async with repository.transaction():
+            await repository.add(
+                User(name="Ada", email="ada@example.com", password="hash"),
+            )
+            raise RuntimeError("boom")
+
+    assert await repository.find_by_email("ada@example.com") is None

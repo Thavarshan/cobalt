@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator  # noqa: TC003 - Dishka reads it
+from collections.abc import AsyncGenerator  # noqa: TC003 - Dishka reads it
 
 from dishka import Provider, Scope, provide
 from sqlalchemy.ext.asyncio import (
@@ -35,7 +35,10 @@ class DatabaseServiceProvider(Provider):
         )
 
     @provide(scope=Scope.REQUEST)
-    async def session(self, engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
+    async def session(
+        self,
+        engine: AsyncEngine,
+    ) -> AsyncGenerator[AsyncSession, None]:
         """Open a request-scoped session, committing on success."""
         async with AsyncSession(engine, expire_on_commit=False) as session:
             try:

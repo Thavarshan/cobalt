@@ -21,7 +21,7 @@ from cobalt.config import Config, load_config
 from cobalt.routes import api_router
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+    from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 
     from dishka import AsyncContainer, Provider
     from starlette.responses import Response
@@ -117,7 +117,7 @@ class Application:
 
     @staticmethod
     @asynccontextmanager
-    async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def _lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         """Dispose the Dishka container when the app shuts down."""
         yield
         container: AsyncContainer = app.state.container
