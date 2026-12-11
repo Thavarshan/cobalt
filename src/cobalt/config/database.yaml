@@ -1,12 +1,12 @@
-default: postgres
-echo: false
+default: "${DB_CONNECTION:-postgres}"
+echo: "${DB_ECHO:-false}"
 connections:
   postgres:
-    driver: postgresql+psycopg
-    host: 127.0.0.1
-    port: 5432
-    database: cobalt
-    username: jerome
-    password: ""
-    pool_size: 10
-    max_overflow: 20
+    driver: "${DB_DRIVER:-postgresql+psycopg}"
+    host: "${DB_HOST:-127.0.0.1}"
+    port: "${DB_PORT:-5432}"
+    database: "${DB_DATABASE:-cobalt}"
+    username: "${DB_USERNAME:-postgres}"
+    password: "${DB_PASSWORD:-}"
+    pool_size: "${DB_POOL_SIZE:-10}"
+    max_overflow: "${DB_MAX_OVERFLOW:-20}"

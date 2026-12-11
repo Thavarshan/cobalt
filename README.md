@@ -301,6 +301,26 @@ seeders (`src/cobalt/database/seeders/`) populate the database. The
 `UserFactory` and `UserSeeder` are wired to the `User` model and resolved
 from the container.
 
+## Environment
+
+Copy the example file and adjust it for your machine:
+
+```bash
+cp .env.example .env
+```
+
+`.env` is loaded before the YAML files and is ignored by git. Configuration
+files reference environment values with `${VAR}` or `${VAR:-default}`
+placeholders, so the YAML files stay the source of truth while secrets and
+machine-specific settings come from the environment:
+
+```yaml
+debug: "${APP_DEBUG:-false}"
+```
+
+The main groups are `APP_*`, `DB_*`, `AUTH_*`/`JWT_*`, `MAIL_*`/`RESEND_*`,
+`QUEUE_*` and `LOG_*`. See `.env.example` for the complete list and defaults.
+
 ## Structure
 
 The layout follows a layered application structure:

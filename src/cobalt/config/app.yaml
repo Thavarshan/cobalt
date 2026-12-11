@@ -1,6 +1,6 @@
-name: Cobalt
-env: local
-debug: true
-url: http://localhost:8000
-timezone: UTC
-key: ""
+name: "${APP_NAME:-Cobalt}"
+env: "${APP_ENV:-local}"
+debug: "${APP_DEBUG:-true}"
+url: "${APP_URL:-http://localhost:8000}"
+timezone: "${APP_TIMEZONE:-UTC}"
+key: "${APP_KEY:-}"

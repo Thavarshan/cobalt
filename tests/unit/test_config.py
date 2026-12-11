@@ -1,6 +1,11 @@
 """Tests for the configuration repository."""
 
-from cobalt.config import Config, config, load_config
+import os
+from pathlib import Path
+
+import pytest
+
+from cobalt.config import Config, _resolve, config, load_config
 
 
 def test_config_get_supports_dot_notation() -> None:
@@ -28,3 +33,77 @@ def test_load_config_reads_yaml_files() -> None:
     assert settings.get("app.name") == "Cobalt"
     assert settings.get("auth.default") == "api"
     assert config("app.env") == "local"
+
+
+def test_load_config_loads_dotenv_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Load a local ``.env`` file before the YAML configuration."""
+    env_file = tmp_path / ".env"
+    env_file.write_text("COBALT_DOTENV_TEST=loaded\n", encoding="utf-8")
+    monkeypatch.setattr("cobalt.config.ENV_FILE", env_file)
+    monkeypatch.delenv("COBALT_DOTENV_TEST", raising=False)
+    load_config.cache_clear()
+
+    try:
+        load_config()
+        assert os.getenv("COBALT_DOTENV_TEST") == "loaded"
+    finally:
+        load_config.cache_clear()
+        os.environ.pop("COBALT_DOTENV_TEST", None)
+
+
+def test_load_config_resolves_environment_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Override YAML values and preserve their scalar types."""
+    monkeypatch.setenv("APP_NAME", "Env Cobalt")
+    monkeypatch.setenv("APP_DEBUG", "false")
+    monkeypatch.setenv("DB_PORT", "6543")
+    monkeypatch.setenv("MAIL_FROM", "Env <env@example.com>")
+    load_config.cache_clear()
+
+    try:
+        settings = load_config()
+        assert settings.get("app.name") == "Env Cobalt"
+        assert settings.get("app.debug") is False
+        assert settings.get("database.connections.postgres.port") == 6543
+        assert settings.get("mail.from") == "Env <env@example.com>"
+    finally:
+        load_config.cache_clear()
+
+
+def test_resolve_coerces_environment_scalars(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Convert booleans, numbers and null values from the environment."""
+    monkeypatch.setenv("COBALT_TEST_BOOL", "true")
+    monkeypatch.setenv("COBALT_TEST_INT", "42")
+    monkeypatch.setenv("COBALT_TEST_FLOAT", "1.5")
+    monkeypatch.setenv("COBALT_TEST_HOST", "db")
+    monkeypatch.delenv("COBALT_TEST_MISSING", raising=False)
+
+    assert _resolve("${COBALT_TEST_BOOL}") is True
+    assert _resolve("${COBALT_TEST_INT}") == 42
+    assert _resolve("${COBALT_TEST_FLOAT}") == 1.5
+    assert _resolve("${COBALT_TEST_NULL:-null}") is None
+    assert _resolve("${COBALT_TEST_MISSING:-fallback}") == "fallback"
+    assert _resolve("${COBALT_TEST_HOST}:5432") == "db:5432"
+    assert (
+        _resolve(
+            "${COBALT_TEST_MISSING:-x}:${COBALT_TEST_HOST}",
+        )
+        == "x:db"
+    )
+
+
+def test_resolve_walks_nested_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Resolve placeholders inside nested mappings and sequences."""
+    monkeypatch.setenv("COBALT_TEST_VALUE", "7")
+
+    assert _resolve({"values": ["${COBALT_TEST_VALUE}"]}) == {
+        "values": [7],
+    }

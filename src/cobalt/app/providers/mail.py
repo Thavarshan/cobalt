@@ -1,7 +1,5 @@
 """Mail service provider."""
 
-import os
-
 from dishka import Provider, Scope, provide
 
 from cobalt.app.contracts.mailer import Mailer
@@ -18,15 +16,11 @@ class MailServiceProvider(Provider):
         if str(config.get("mail.default", "resend")).lower() == "log":
             return LogMailer()
 
-        api_key = os.getenv("RESEND_API_KEY") or str(
-            config.get("mail.resend.api_key", ""),
-        )
-        sender = os.getenv("MAIL_FROM") or str(
-            config.get("mail.from", "Cobalt <noreply@example.com>"),
-        )
         return ResendMailer(
-            api_key=api_key,
-            sender=sender,
+            api_key=str(config.get("mail.resend.api_key", "")),
+            sender=str(
+                config.get("mail.from", "Cobalt <noreply@example.com>"),
+            ),
             base_url=str(
                 config.get(
                     "mail.resend.base_url",

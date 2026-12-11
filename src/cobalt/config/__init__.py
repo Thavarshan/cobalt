@@ -1,19 +1,29 @@
 """Configuration loading.
 
 Every ``config/*.yaml`` file is loaded into a repository that supports
-dot-notation access. The YAML files remain the single source of truth.
+dot-notation access. The YAML files remain the single source of truth, while
+environment variables can override values through ``${VAR}`` and
+``${VAR:-default}`` placeholders. A local ``.env`` file is loaded first.
 """
 
 from __future__ import annotations
 
+import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
 import yaml
+from dotenv import load_dotenv
 from dotty_dictionary import Dotty  # type: ignore[attr-defined]
 
 CONFIG_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = CONFIG_DIR.parents[2]
+ENV_FILE = PROJECT_ROOT / ".env"
+ENV_PATTERN = re.compile(
+    r"\$\{(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?::-(?P<default>[^}]*))?\}",
+)
 
 
 class Config:
@@ -34,14 +44,60 @@ class Config:
 
 @lru_cache(maxsize=1)
 def load_config() -> Config:
-    """Load and merge every YAML file in the config directory."""
+    """Load the environment and every YAML file in the config directory."""
+    load_dotenv(ENV_FILE, override=False)
+
     values: dict[str, Any] = {}
     for path in sorted(CONFIG_DIR.glob("*.yaml")):
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        values[path.stem] = data
+        values[path.stem] = _resolve(data)
     return Config(values)
 
 
 def config(key: str, default: Any = None) -> Any:
     """Return a configuration value using dot notation."""
     return load_config().get(key, default)
+
+
+def _resolve(value: Any) -> Any:
+    """Recursively resolve environment placeholders in ``value``."""
+    if isinstance(value, dict):
+        return {key: _resolve(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_resolve(item) for item in value]
+    if not isinstance(value, str) or "${" not in value:
+        return value
+
+    match = ENV_PATTERN.fullmatch(value)
+    if match is not None:
+        raw = os.getenv(match.group("name"), match.group("default") or "")
+        return _coerce(raw)
+
+    return ENV_PATTERN.sub(
+        lambda item: os.getenv(
+            item.group("name"),
+            item.group("default") or "",
+        ),
+        value,
+    )
+
+
+def _coerce(raw: str) -> Any:
+    """Convert an environment value to the closest YAML scalar."""
+    if raw == "":
+        return ""
+    lowered = raw.lower()
+    if lowered == "true":
+        return True
+    if lowered == "false":
+        return False
+    if lowered in {"null", "none"}:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        pass
+    try:
+        return float(raw)
+    except ValueError:
+        return raw

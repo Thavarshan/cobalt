@@ -1,2 +1,2 @@
-level: INFO
-json: false
+level: "${LOG_LEVEL:-INFO}"
+json: "${LOG_JSON:-false}"

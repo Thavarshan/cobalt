@@ -194,12 +194,15 @@ def test_mail_provider_can_use_the_log_mailer() -> None:
 def test_mail_provider_reads_resend_environment_overrides(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Prefer Resend credentials from the environment."""
+    """Resolve Resend credentials from the environment."""
     monkeypatch.setenv("RESEND_API_KEY", "env-key")
     monkeypatch.setenv("MAIL_FROM", "Env <env@example.com>")
-    provider = MailServiceProvider()
+    load_config.cache_clear()
 
-    mailer = provider.mailer(Config({}))
+    try:
+        mailer = MailServiceProvider().mailer(load_config())
+    finally:
+        load_config.cache_clear()
 
     assert isinstance(mailer, ResendMailer)
     assert mailer._api_key == "env-key"

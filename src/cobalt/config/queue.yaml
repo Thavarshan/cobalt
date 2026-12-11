@@ -1,3 +1,3 @@
-concurrency: 4
-poll_interval: 0.5
-retry_after: 90
+concurrency: "${QUEUE_CONCURRENCY:-4}"
+poll_interval: "${QUEUE_POLL_INTERVAL:-0.5}"
+retry_after: "${QUEUE_RETRY_AFTER:-90}"
