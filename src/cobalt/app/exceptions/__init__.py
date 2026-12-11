@@ -16,6 +16,9 @@ from cobalt.app.exceptions.too_many_requests_error import (
     TooManyRequestsError,
 )
 from cobalt.app.exceptions.user_not_found_error import UserNotFoundError
+from cobalt.app.exceptions.workflow_run_not_found_error import (
+    WorkflowRunNotFoundError,
+)
 
 __all__ = [
     "ApplicationError",
@@ -28,4 +31,5 @@ __all__ = [
     "InvalidTokenError",
     "TooManyRequestsError",
     "UserNotFoundError",
+    "WorkflowRunNotFoundError",
 ]

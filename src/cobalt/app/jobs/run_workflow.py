@@ -1,5 +1,7 @@
 """Run workflow job."""
 
+from uuid import UUID
+
 import structlog
 
 from cobalt.app.jobs.job import Job
@@ -18,13 +20,19 @@ class RunWorkflowJob(Job):
 
     prompt: str
     model: str | None = None
+    run_id: UUID
+    user_id: int
 
     async def handle(  # type: ignore[override]
         self,
         workflows: WorkflowService,
     ) -> None:
         """Run the workflow and log the response size."""
-        response = await workflows.run(prompt=self.prompt, model=self.model)
+        response = await workflows.run(
+            prompt=self.prompt,
+            model=self.model,
+            run_id=self.run_id,
+        )
         logger.info(
             "workflow_completed",
             model=self.model,

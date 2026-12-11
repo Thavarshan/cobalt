@@ -1,18 +1,96 @@
 """Tests for application bootstrap."""
 
-import asyncio
+from __future__ import annotations
 
+import asyncio
+from types import SimpleNamespace
+from typing import TYPE_CHECKING
+
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from cobalt.bootstrap import create_container
 from cobalt.bootstrap.app import Application, create_app, health_check
 from cobalt.bootstrap.providers import PROVIDERS
 from cobalt.config import Config
 
+if TYPE_CHECKING:
+    from fastapi import FastAPI
+
+
+class FakeConnection:
+    """Connection stub that accepts any statement."""
+
+    async def __aenter__(self) -> FakeConnection:
+        """Enter the connection context."""
+        return self
+
+    async def __aexit__(self, *args: object) -> None:
+        """Leave the connection context."""
+        return None
+
+    async def execute(self, statement: object) -> None:
+        """Accept the statement without running it."""
+        return None
+
+
+class FakeEngine:
+    """Engine stub that connects or fails on demand."""
+
+    def __init__(self, fail: bool = False) -> None:
+        """Store whether connecting should fail."""
+        self.fail = fail
+
+    def connect(self) -> FakeConnection:
+        """Return a fake connection or raise when unavailable."""
+        if self.fail:
+            raise OSError("down")
+        return FakeConnection()
+
+
+class FakeContainer:
+    """Container stub returning a single engine."""
+
+    def __init__(self, engine: FakeEngine) -> None:
+        """Store the engine to return."""
+        self.engine = engine
+
+    async def get(self, dependency: object) -> FakeEngine:
+        """Return the stored engine."""
+        return self.engine
+
+
+def health_request(engine: FakeEngine) -> Request:
+    """Build a health request bound to a fake container."""
+    app = SimpleNamespace(
+        state=SimpleNamespace(container=FakeContainer(engine)),
+    )
+    return Request(
+        {
+            "type": "http",
+            "method": "GET",
+            "path": "/health",
+            "headers": [],
+            "app": app,
+        },
+    )
+
 
 async def test_health_check() -> None:
-    """Report a healthy application."""
-    assert await health_check() == {"status": "ok"}
+    """Report healthy when the database answers."""
+    assert await health_check(health_request(FakeEngine())) == {
+        "status": "ok",
+    }
+
+
+async def test_health_check_reports_unavailable_database() -> None:
+    """Report unavailable when the database cannot be reached."""
+    with pytest.raises(HTTPException) as raised:
+        await health_check(health_request(FakeEngine(fail=True)))
+
+    assert raised.value.status_code == 503
 
 
 def test_configure_accepts_custom_config() -> None:
@@ -63,11 +141,9 @@ def test_with_routing_accepts_a_single_health_path() -> None:
     asyncio.run(app.state.container.close())
 
 
-def test_create_app_serves_health_checks() -> None:
-    """Build the default app and serve both health endpoints."""
-    app = create_app()
-
-    with TestClient(app) as client:
+def test_create_app_serves_health_checks(application: FastAPI) -> None:
+    """Serve both health endpoints with database readiness."""
+    with TestClient(application) as client:
         responses = [client.get("/health"), client.get("/up")]
 
     assert all(response.status_code == 200 for response in responses)

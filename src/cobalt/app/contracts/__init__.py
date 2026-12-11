@@ -12,6 +12,9 @@ from cobalt.app.contracts.notifier import Notifier
 from cobalt.app.contracts.token_service import TokenService
 from cobalt.app.contracts.user_manager import UserManager
 from cobalt.app.contracts.user_repository import UserRepository
+from cobalt.app.contracts.workflow_run_repository import (
+    WorkflowRunRepository,
+)
 
 __all__ = [
     "Authenticator",
@@ -27,4 +30,5 @@ __all__ = [
     "TokenService",
     "UserManager",
     "UserRepository",
+    "WorkflowRunRepository",
 ]

@@ -25,14 +25,19 @@ make serve
 
 The application is then available at `http://127.0.0.1:8000`, with:
 
-- `GET /health` and `GET /up` — health checks
+- `GET /health` and `GET /up` — database readiness checks
 - `POST /v1/register` — register and receive a JWT
 - `POST /v1/login` — authenticate and receive a JWT
 - `GET /v1/me` — current user (requires a token)
 - `POST /v1/logout` — end the request (requires a token)
 - `GET /v1/models` — available AI models (requires a token)
+- `POST /v1/workflows/runs` — queue an AI workflow run (requires a token, throttled)
+- `GET /v1/workflows/runs/{run_id}` — inspect a run's status and response (owner only)
 - `/v1/users` — the current user's record: show, update and delete (requires a token; other users' records return `403`)
 - `/docs` — OpenAPI documentation
+
+With Docker: `cp .env.example .env && docker compose up --build` starts
+Postgres and the app (migrations run on start) at `http://127.0.0.1:8000`.
 
 ## Commands
 
@@ -225,7 +230,8 @@ make queue-clear
 Worker concurrency is configurable in `src/cobalt/config/queue.yaml`
 (`concurrency`, `poll_interval`, `retry_after`). The worker also honours each
 job's `tries`, `backoff` and `timeout` settings. Failed jobs are released for
-another attempt until their tries are exhausted, then discarded.
+another attempt until their tries are exhausted, then recorded in the
+`failed_jobs` table for inspection (`make queue-status` shows the count).
 
 ## Concurrency and parallelism
 
@@ -263,6 +269,10 @@ curl -X POST http://127.0.0.1:8000/v1/workflows/runs \
   -d '{"prompt": "Summarize Cobalt", "model": "gpt-4o-mini"}'
 make queue-work ARGS="--queue ai"
 ```
+
+Runs are persisted: `GET /v1/workflows/runs/{run_id}` returns the status
+(`queued`/`running`/`completed`/`failed`), prompt, model, response and error,
+and only the owning user can read a run.
 
 `model` is optional and defaults to `models.default` in
 `src/cobalt/config/models.yaml`; unknown identifiers are rejected with
@@ -331,6 +341,7 @@ database layer they support (`database/factories/factory.py` and
 | `Mailer`          | `ResendMailer`        |
 | `Notifier`        | `LogNotifier`         |
 | `Broadcaster`     | `LogBroadcaster`      |
+| `ChatModelFactory` | `LangChainChatModelFactory` |
 
 Transport contracts are bound by dedicated providers: `MailServiceProvider`,
 `NotificationServiceProvider` and `BroadcastingServiceProvider`. Event and

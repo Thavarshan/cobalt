@@ -14,6 +14,28 @@ jobs:
     name: Code quality
     runs-on: ubuntu-latest
 
+    env:
+      DB_CONNECTION: postgres
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_DATABASE: cobalt_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cobalt_test
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cobalt_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,6 +50,12 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --locked --all-groups
+
+      - name: Run migrations against Postgres
+        run: uv run cobalt migrate
+
+      - name: Verify models match migrations
+        run: uv run alembic check
 
       - name: Check
         run: make check

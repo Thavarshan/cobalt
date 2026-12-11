@@ -1,5 +1,7 @@
 """Tests for AI chat models, workflow graphs and runs."""
 
+from __future__ import annotations
+
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
@@ -13,11 +15,14 @@ from cobalt.app.ai import (
     LangChainChatModelFactory,
     build_workflow_graph,
 )
-from cobalt.app.exceptions import InvalidModelError
+from cobalt.app.exceptions import InvalidModelError, WorkflowRunNotFoundError
 from cobalt.app.http.controllers.workflow import WorkflowController
 from cobalt.app.http.requests.run_workflow import RunWorkflowRequest
 from cobalt.app.jobs import RunWorkflowJob
+from cobalt.app.models.user import User
+from cobalt.app.models.workflow_run import WorkflowRunRecord
 from cobalt.app.providers.ai import AiServiceProvider, postgres_checkpoint_url
+from cobalt.app.repositories.workflow_run import SqlWorkflowRunRepository
 from cobalt.app.services.model_catalog import ModelCatalog
 from cobalt.app.services.workflow import WorkflowService
 from cobalt.config import Config
@@ -25,6 +30,11 @@ from tests.unit.fakes import RecordingJobDispatcher
 
 if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from cobalt.app.contracts.workflow_run_repository import (
+        WorkflowRunRepository,
+    )
 
 
 class FakeChatModel:
@@ -95,15 +105,76 @@ async def test_workflow_graph_runs_respond_node() -> None:
     assert result["response"] == "echo:hello"
 
 
-async def test_workflow_service_runs_and_passes_model() -> None:
-    """Run the graph through the service with an explicit model."""
+async def test_workflow_service_runs_and_passes_model(
+    session: AsyncSession,
+) -> None:
+    """Run the graph through the service and persist the outcome."""
     factory = FakeChatModelFactory()
-    service = WorkflowService(cast("Any", factory), MemorySaver())
+    runs = SqlWorkflowRunRepository(session)
+    run_id = uuid4()
+    await runs.add(
+        WorkflowRunRecord(
+            id=run_id,
+            user_id=1,
+            status="queued",
+            model="gpt-4o",
+            prompt="hello",
+        ),
+    )
+    service = WorkflowService(cast("Any", factory), MemorySaver(), runs)
 
-    response = await service.run(prompt="hello", model="gpt-4o")
+    response = await service.run(prompt="hello", model="gpt-4o", run_id=run_id)
 
     assert response == "echo:hello"
     assert factory.models == ["gpt-4o"]
+    record = await runs.find(run_id)
+    assert record is not None
+    assert record.status == "completed"
+    assert record.response == "echo:hello"
+
+
+async def test_workflow_service_records_failures(
+    session: AsyncSession,
+) -> None:
+    """Persist failures on the run record and re-raise them."""
+
+    class FailingFactory:
+        def create(self, model: str | None = None) -> FakeChatModel:
+            raise RuntimeError("no key")
+
+    runs = SqlWorkflowRunRepository(session)
+    run_id = uuid4()
+    await runs.add(
+        WorkflowRunRecord(id=run_id, user_id=1, prompt="hello"),
+    )
+    service = WorkflowService(
+        cast("Any", FailingFactory()),
+        MemorySaver(),
+        runs,
+    )
+
+    with pytest.raises(RuntimeError, match="no key"):
+        await service.run(prompt="hello", run_id=run_id)
+
+    record = await runs.find(run_id)
+    assert record is not None
+    assert record.status == "failed"
+    assert record.error is not None
+    assert "RuntimeError" in record.error
+
+
+async def test_workflow_service_rejects_unknown_runs(
+    session: AsyncSession,
+) -> None:
+    """Raise when the run record does not exist."""
+    service = WorkflowService(
+        cast("Any", FakeChatModelFactory()),
+        MemorySaver(),
+        SqlWorkflowRunRepository(session),
+    )
+
+    with pytest.raises(WorkflowRunNotFoundError):
+        await service.run(prompt="hello", run_id=uuid4())
 
 
 async def test_langchain_chat_model_returns_text_content() -> None:
@@ -159,7 +230,8 @@ def test_factory_rejects_missing_default_model() -> None:
 
 async def test_run_workflow_job_runs_through_the_service() -> None:
     """Execute the job against a recording workflow service stub."""
-    calls: list[tuple[str, str | None]] = []
+    calls: list[tuple[str, str | None, UUID]] = []
+    run_id = uuid4()
 
     class StubWorkflows:
         async def run(
@@ -167,31 +239,69 @@ async def test_run_workflow_job_runs_through_the_service() -> None:
             *,
             prompt: str,
             model: str | None = None,
+            run_id: UUID,
         ) -> str:
-            calls.append((prompt, model))
+            calls.append((prompt, model, run_id))
             return "done"
 
-    job = RunWorkflowJob(prompt="hello", model="gpt-4o")
+    job = RunWorkflowJob(
+        prompt="hello",
+        model="gpt-4o",
+        run_id=run_id,
+        user_id=1,
+    )
 
     await job.handle(cast("WorkflowService", StubWorkflows()))
 
-    assert calls == [("hello", "gpt-4o")]
+    assert calls == [("hello", "gpt-4o", run_id)]
 
 
 async def test_run_workflow_action_dispatches_the_job() -> None:
-    """Queue the workflow job and return its identifier."""
+    """Record the run, queue the job and return its identifier."""
+
+    class StubRuns:
+        def __init__(self) -> None:
+            self.records: list[WorkflowRunRecord] = []
+
+        async def add(
+            self,
+            record: WorkflowRunRecord,
+        ) -> WorkflowRunRecord:
+            self.records.append(record)
+            return record
+
+        async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
+            return None
+
+        async def save(
+            self,
+            record: WorkflowRunRecord,
+        ) -> WorkflowRunRecord:
+            return record
+
     jobs = RecordingJobDispatcher()
-    action = RunWorkflowAction(jobs)
+    runs = StubRuns()
+    action = RunWorkflowAction(
+        jobs,
+        cast("WorkflowRunRepository", runs),
+    )
 
-    job_id = await action.execute(prompt="hello", model="gpt-4o")
+    run_id = await action.execute(
+        prompt="hello",
+        model="gpt-4o",
+        user_id=1,
+    )
 
-    assert job_id is not None
     job, delay = jobs.jobs[0]
     assert isinstance(job, RunWorkflowJob)
     assert job.prompt == "hello"
     assert job.model == "gpt-4o"
+    assert job.run_id == run_id
+    assert job.user_id == 1
     assert job.queue == "ai"
     assert delay == 0.0
+    assert runs.records[0].id == run_id
+    assert runs.records[0].status == "queued"
 
 
 async def test_workflow_controller_queues_the_run() -> None:
@@ -203,17 +313,63 @@ async def test_workflow_controller_queues_the_run() -> None:
             *,
             prompt: str,
             model: str | None = None,
+            user_id: int,
         ) -> UUID:
             return uuid4()
 
     request = RunWorkflowRequest(prompt="hello", model="gpt-4o")
+    current = User(id=1, name="Ada", email="ada@example.com", password="hash")
 
     resource = await WorkflowController().store(
         request,
+        current,
         cast("RunWorkflowAction", StubAction()),
     )
 
-    assert resource.job_id
+    assert resource.run_id
+
+
+async def test_workflow_controller_shows_owned_run() -> None:
+    """Return the persisted run for its owner."""
+
+    class StubRuns:
+        async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
+            return WorkflowRunRecord(
+                id=run_id,
+                user_id=1,
+                status="completed",
+                model="gpt-4o",
+                prompt="hello",
+                response="hi",
+            )
+
+    current = User(id=1, name="Ada", email="ada@example.com", password="hash")
+
+    resource = await WorkflowController().show(
+        uuid4(),
+        current,
+        cast("WorkflowRunRepository", StubRuns()),
+    )
+
+    assert resource.status == "completed"
+    assert resource.response == "hi"
+
+
+async def test_workflow_controller_rejects_missing_runs() -> None:
+    """Raise not-found when the run does not exist."""
+
+    class StubRuns:
+        async def find(self, run_id: UUID) -> WorkflowRunRecord | None:
+            return None
+
+    current = User(id=1, name="Ada", email="ada@example.com", password="hash")
+
+    with pytest.raises(WorkflowRunNotFoundError):
+        await WorkflowController().show(
+            uuid4(),
+            current,
+            cast("WorkflowRunRepository", StubRuns()),
+        )
 
 
 async def test_memory_checkpointer_is_provided() -> None:
@@ -229,26 +385,78 @@ async def test_memory_checkpointer_is_provided() -> None:
     await generator.aclose()
 
 
-def test_postgres_checkpoint_url_strips_the_driver() -> None:
-    """Convert the SQLAlchemy URL to a libpq connection string."""
-    config = Config(
-        {
-            "database": {
-                "default": "postgres",
-                "connections": {
-                    "postgres": {
-                        "driver": "postgresql+psycopg",
-                        "username": "cobalt",
-                        "password": "secret",
-                        "host": "localhost",
-                        "port": 5432,
-                        "database": "cobalt",
-                    },
-                },
+def postgres_database() -> dict[str, Any]:
+    """Return the postgres connection mapping shared by AI provider tests."""
+    return {
+        "default": "postgres",
+        "connections": {
+            "postgres": {
+                "driver": "postgresql+psycopg",
+                "username": "cobalt",
+                "password": "secret",
+                "host": "localhost",
+                "port": 5432,
+                "database": "cobalt",
             },
         },
-    )
+    }
+
+
+def test_postgres_checkpoint_url_strips_the_driver() -> None:
+    """Convert the SQLAlchemy URL to a libpq connection string."""
+    config = Config({"database": postgres_database()})
 
     url = postgres_checkpoint_url(config)
 
     assert url == "postgresql://cobalt:secret@localhost:5432/cobalt"
+
+
+async def test_postgres_checkpointer_is_provided(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Enter the Postgres saver and run its setup when configured."""
+
+    class FakeSaver:
+        """Postgres saver stand-in recording connection and setup."""
+
+        url: str = ""
+        setup_called: bool = False
+
+        @classmethod
+        def from_conn_string(cls, url: str) -> FakeSaver:
+            """Record the connection string and return an instance."""
+            cls.url = url
+            return cls()
+
+        async def __aenter__(self) -> FakeSaver:
+            """Enter the saver context."""
+            return self
+
+        async def __aexit__(self, *args: object) -> None:
+            """Leave the saver context."""
+            return None
+
+        async def setup(self) -> None:
+            """Record that setup ran."""
+            FakeSaver.setup_called = True
+
+    monkeypatch.setattr(
+        "cobalt.app.providers.ai.AsyncPostgresSaver",
+        FakeSaver,
+    )
+    provider = AiServiceProvider()
+    generator = provider.checkpointer(
+        Config(
+            {
+                "ai": {"checkpoint": "postgres"},
+                "database": postgres_database(),
+            },
+        ),
+    )
+
+    saver = await anext(generator)
+
+    assert isinstance(saver, FakeSaver)
+    assert FakeSaver.setup_called
+    assert FakeSaver.url == "postgresql://cobalt:secret@localhost:5432/cobalt"
+    await generator.aclose()

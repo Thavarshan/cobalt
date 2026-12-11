@@ -1,8 +1,13 @@
 """Tests for the repository layer."""
 
+from datetime import UTC, datetime, timedelta
+
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cobalt.app.models.rate_limit import RateLimitRecord
 from cobalt.app.models.user import User
+from cobalt.app.repositories.rate_limit import SqlRateLimitRepository
 from cobalt.app.repositories.user import SqlUserRepository
 
 
@@ -64,3 +69,62 @@ async def test_delete_removes_record(session: AsyncSession) -> None:
     await session.flush()
 
     assert await repository.find(user.id) is None
+
+
+async def test_rate_limit_hit_blocks_after_the_limit(
+    session: AsyncSession,
+) -> None:
+    """Allow hits up to the limit and reject the next one."""
+    repository = SqlRateLimitRepository(session)
+
+    assert await repository.hit("key", 2, 60.0)
+    assert await repository.hit("key", 2, 60.0)
+    assert not await repository.hit("key", 2, 60.0)
+
+
+async def test_rate_limit_hit_resets_expired_windows(
+    session: AsyncSession,
+) -> None:
+    """Start a fresh window once the previous one has expired."""
+    repository = SqlRateLimitRepository(session)
+    assert await repository.hit("key", 1, 60.0)
+
+    record = await repository.find_by_key("key")
+    assert record is not None
+    record.window_started_at = datetime.now(UTC) - timedelta(seconds=120)
+    await session.flush()
+
+    assert await repository.hit("key", 1, 60.0)
+
+
+async def test_rate_limit_hit_recovers_from_create_race(
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Increment the existing counter when a concurrent create wins."""
+    repository = SqlRateLimitRepository(session)
+    await repository.save(
+        RateLimitRecord(
+            key="race",
+            count=1,
+            window_started_at=datetime.now(UTC),
+        ),
+    )
+    await session.commit()
+
+    real_find = repository.find_by_key
+    calls = {"count": 0}
+
+    async def flaky_find(key: str) -> RateLimitRecord | None:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return None
+        return await real_find(key)
+
+    monkeypatch.setattr(repository, "find_by_key", flaky_find)
+
+    assert await repository.hit("race", 5, 60.0)
+
+    record = await repository.find_by_key("race")
+    assert record is not None
+    assert record.count == 2

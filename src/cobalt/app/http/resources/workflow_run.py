@@ -4,6 +4,11 @@ from pydantic import BaseModel
 
 
 class WorkflowRunResource(BaseModel):
-    """Serialised queued workflow run."""
+    """Serialised workflow run."""
 
-    job_id: str
+    run_id: str
+    status: str | None = None
+    prompt: str | None = None
+    model: str | None = None
+    response: str | None = None
+    error: str | None = None

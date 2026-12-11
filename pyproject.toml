@@ -52,13 +52,10 @@ cobalt = "cobalt.__main__:main"
 [dependency-groups]
 dev = [
   "mypy>=1.14,<2.0",
-  "pip-audit>=2.10,<3.0",
   "pre-commit>=4.0,<5.0",
   "pytest>=8.0,<10.0",
   "pytest-asyncio>=0.25,<2.0",
   "pytest-cov>=6.0,<8.0",
-  "pytest-benchmark>=5.0,<6.0",
-  "pytest-timeout>=2.3,<3.0",
   "ruff>=0.11,<1.0",
   "types-pyyaml>=6.0,<7.0",
   "aiosqlite>=0.20,<1.0",
@@ -87,10 +84,6 @@ addopts = [
   "--cov-report=term-missing",
   "--cov-report=xml",
   "--cov-fail-under=95",
-]
-markers = [
-  "integration: requires external infrastructure or services",
-  "performance: performance and load-related tests",
 ]
 
 # ---------------------------------------------------------------------------

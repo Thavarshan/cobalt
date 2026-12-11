@@ -10,7 +10,9 @@ from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
 from dishka.integrations.fastapi import setup_dishka
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from cobalt.app.exceptions.error_handler import default_exception_handlers
 from cobalt.app.http.middleware import MiddlewareClass, default_middleware
@@ -22,7 +24,6 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 
     from dishka import AsyncContainer, Provider
-    from fastapi import Request
     from starlette.responses import Response
 
     ExceptionHandler = Callable[[Request, Any], Awaitable[Response]]
@@ -123,8 +124,19 @@ class Application:
         await container.close()
 
 
-async def health_check() -> dict[str, str]:
-    """Report that the application is running."""
+async def health_check(request: Request) -> dict[str, str]:
+    """Report readiness by verifying database connectivity."""
+    try:
+        engine: AsyncEngine = await request.app.state.container.get(
+            AsyncEngine,
+        )
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable.",
+        ) from exc
     return {"status": "ok"}
 
 

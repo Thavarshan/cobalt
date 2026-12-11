@@ -16,6 +16,10 @@ from cobalt.app.ai.factory import LangChainChatModelFactory
 from cobalt.app.contracts.chat_model import (  # noqa: TC001 - Dishka reads it
     ChatModelFactory,
 )
+from cobalt.app.contracts.workflow_run_repository import (  # noqa: TC001 - Dishka reads it
+    WorkflowRunRepository,
+)
+from cobalt.app.repositories.workflow_run import SqlWorkflowRunRepository
 from cobalt.app.services.model_catalog import (  # noqa: TC001 - Dishka reads it
     ModelCatalog,
 )
@@ -59,5 +63,15 @@ class AiServiceProvider(Provider):
                 yield saver
         else:
             yield MemorySaver()
+
+    workflow_runs = provide(SqlWorkflowRunRepository, scope=Scope.REQUEST)
+
+    @provide(scope=Scope.REQUEST)
+    def workflow_run_repository(
+        self,
+        repository: SqlWorkflowRunRepository,
+    ) -> WorkflowRunRepository:
+        """Expose the SQL workflow run repository through its contract."""
+        return repository
 
     workflow_service = provide(WorkflowService, scope=Scope.REQUEST)

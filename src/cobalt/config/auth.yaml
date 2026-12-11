@@ -1,7 +1,6 @@
 default: "${AUTH_GUARD:-api}"
 guards:
   api:
-    driver: "${AUTH_DRIVER:-jwt}"
     secret: "${JWT_SECRET:-}"
     algorithm: "${JWT_ALGORITHM:-HS256}"
     ttl: "${JWT_TTL:-3600}"

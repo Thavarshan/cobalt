@@ -33,6 +33,9 @@ routes.post(
     (WorkflowController, "store"),
     status_code=status.HTTP_202_ACCEPTED,
 ).middleware(throttle, authenticate)
+routes.get("/workflows/runs/{run_id}", (WorkflowController, "show")).middleware(
+    authenticate,
+)
 routes.post(
     "/logout",
     (AuthController, "logout"),

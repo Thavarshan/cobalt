@@ -33,6 +33,14 @@ FAILED_JOBS_MIGRATION_MODULE = (
     "cobalt.database.migrations.versions."
     "20261211_010100_0004_create_failed_jobs_table"
 )
+WORKFLOW_RUNS_MIGRATION_MODULE = (
+    "cobalt.database.migrations.versions."
+    "20261211_010200_0005_create_workflow_runs_table"
+)
+RATE_LIMITS_MIGRATION_MODULE = (
+    "cobalt.database.migrations.versions."
+    "20261211_010300_0006_create_rate_limits_table"
+)
 
 
 class FakeTransaction:
@@ -276,3 +284,36 @@ def test_failed_jobs_migration_creates_and_drops_table() -> None:
     names = [call[0] for call in operation.calls]
     assert names == ["create_table", "drop_table"]
     assert operation.calls[0][1] == "failed_jobs"
+
+
+def test_workflow_runs_migration_creates_and_drops_table() -> None:
+    """Create and drop the workflow runs table with its user index."""
+    module = importlib.import_module(WORKFLOW_RUNS_MIGRATION_MODULE)
+    operation = FakeOp()
+    setattr(module, "op", operation)  # noqa: B010 - keep mypy happy
+
+    module.upgrade()
+    module.downgrade()
+
+    names = [call[0] for call in operation.calls]
+    assert names == [
+        "create_table",
+        "create_index",
+        "drop_index",
+        "drop_table",
+    ]
+    assert operation.calls[0][1] == "workflow_runs"
+
+
+def test_rate_limits_migration_creates_and_drops_table() -> None:
+    """Create and drop the rate limits table."""
+    module = importlib.import_module(RATE_LIMITS_MIGRATION_MODULE)
+    operation = FakeOp()
+    setattr(module, "op", operation)  # noqa: B010 - keep mypy happy
+
+    module.upgrade()
+    module.downgrade()
+
+    names = [call[0] for call in operation.calls]
+    assert names == ["create_table", "drop_table"]
+    assert operation.calls[0][1] == "rate_limits"

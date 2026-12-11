@@ -20,10 +20,11 @@ from cobalt.app.http.middleware.force_json import (
 from cobalt.app.http.middleware.profiling import ProfilingMiddleware
 from cobalt.app.http.middleware.throttle import throttle
 from cobalt.app.support.path import matches_path
-from cobalt.app.support.ratelimit import RateLimiter
 from cobalt.config import Config
 
 if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
     from cobalt.app.http.middleware import MiddlewareClass
 
 
@@ -308,24 +309,21 @@ async def test_force_json_allows_bodyless_post() -> None:
     assert response.status_code == 200
 
 
-def test_rate_limiter_blocks_after_the_limit() -> None:
-    """Allow hits up to the limit and reject the next one."""
-    limiter = RateLimiter()
+class FakeContainer:
+    """Container stub returning a single session."""
 
-    assert limiter.hit("key", 2, 60.0)
-    assert limiter.hit("key", 2, 60.0)
-    assert not limiter.hit("key", 2, 60.0)
+    def __init__(self, session: AsyncSession) -> None:
+        """Store the session to return."""
+        self.session = session
 
-
-def test_rate_limiter_expires_old_hits() -> None:
-    """Forget hits that fall outside the configured window."""
-    limiter = RateLimiter()
-
-    assert limiter.hit("key", 1, 0.0)
-    assert limiter.hit("key", 1, 0.0)
+    async def get(self, dependency: type[AsyncSession]) -> AsyncSession:
+        """Return the stored session."""
+        return self.session
 
 
-async def test_throttle_dependency_limits_requests() -> None:
+async def test_throttle_dependency_limits_requests(
+    session: AsyncSession,
+) -> None:
     """Raise once the configured limit is exceeded for a client."""
     app = FastAPI()
     app.state.config = Config(
@@ -345,11 +343,10 @@ async def test_throttle_dependency_limits_requests() -> None:
             "app": app,
         },
     )
+    request.state.dishka_container = FakeContainer(session)
 
     await throttle(request)
     await throttle(request)
 
     with pytest.raises(TooManyRequestsError):
         await throttle(request)
-
-    assert isinstance(app.state.rate_limiter, RateLimiter)

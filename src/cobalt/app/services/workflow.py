@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from langgraph.checkpoint.base import (
@@ -13,6 +13,15 @@ from cobalt.app.ai.graph import build_workflow_graph
 from cobalt.app.contracts.chat_model import (  # noqa: TC001 - Dishka reads it
     ChatModelFactory,
 )
+from cobalt.app.contracts.workflow_run_repository import (  # noqa: TC001 - Dishka reads it
+    WorkflowRunRepository,
+)
+from cobalt.app.exceptions.workflow_run_not_found_error import (
+    WorkflowRunNotFoundError,
+)
+
+if TYPE_CHECKING:
+    from uuid import UUID
 
 
 class WorkflowService:
@@ -22,24 +31,43 @@ class WorkflowService:
         self,
         models: ChatModelFactory,
         checkpointer: BaseCheckpointSaver[Any],
+        runs: WorkflowRunRepository,
     ) -> None:
-        """Store the chat model factory and graph checkpointer."""
+        """Store the chat model factory, checkpointer and run store."""
         self._models = models
         self._checkpointer = checkpointer
+        self._runs = runs
 
     async def run(
         self,
         *,
         prompt: str,
         model: str | None = None,
+        run_id: UUID,
     ) -> str:
-        """Run the workflow graph for ``prompt`` and return its response."""
-        graph = build_workflow_graph(
-            self._models.create(model),
-            self._checkpointer,
-        )
-        result = await graph.ainvoke(
-            {"prompt": prompt, "response": ""},
-            config={"configurable": {"thread_id": uuid4().hex}},
-        )
-        return str(result["response"])
+        """Run the workflow graph for ``prompt`` and persist its outcome."""
+        record = await self._runs.find(run_id)
+        if record is None:
+            raise WorkflowRunNotFoundError(str(run_id))
+        record.status = "running"
+        await self._runs.save(record)
+        try:
+            graph = build_workflow_graph(
+                self._models.create(model),
+                self._checkpointer,
+            )
+            result = await graph.ainvoke(
+                {"prompt": prompt, "response": ""},
+                config={"configurable": {"thread_id": uuid4().hex}},
+            )
+        except Exception as exc:
+            record.status = "failed"
+            record.error = f"{type(exc).__name__}: {exc}"
+            await self._runs.save(record)
+            raise
+
+        response = str(result["response"])
+        record.response = response
+        record.status = "completed"
+        await self._runs.save(record)
+        return response
