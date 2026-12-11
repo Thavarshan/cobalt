@@ -279,7 +279,7 @@ requires-dist = [
     { name = "pyjwt", specifier = ">=2.9,<3.0" },
     { name = "python-dotenv", specifier = ">=1.0,<2.0" },
     { name = "pyyaml", specifier = ">=6.0,<7.0" },
-    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0,<3.0" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.10,<3.0" },
     { name = "structlog", specifier = ">=25.1,<26.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34,<1.0" },
 ]
