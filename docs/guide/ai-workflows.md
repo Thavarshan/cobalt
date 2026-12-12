@@ -115,8 +115,9 @@ result = await graph.ainvoke({"prompt": "Hello", "response": ""})
 `AiServiceProvider` provides a `BaseCheckpointSaver`:
 
 - `AI_CHECKPOINT=memory` (default) — `MemorySaver`, process-local.
-- `AI_CHECKPOINT=postgres` — `AsyncPostgresSaver` using the application's
-  database connection, with `setup()` run at startup.
+- `AI_CHECKPOINT=postgres` — `AsyncPostgresSaver` opened from the
+  configured database connection string, with `setup()` run when the
+  provider is first resolved (not necessarily at process start).
 
 `postgres_checkpoint_url` removes the SQLAlchemy driver suffix (`+psycopg`)
 so the value is a valid libpq connection string.

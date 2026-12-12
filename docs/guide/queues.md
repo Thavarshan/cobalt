@@ -96,8 +96,10 @@ class SendDigestAction:
 ```
 
 `dispatch` returns the job's UUID. The insert uses the current
-request-scoped session, so a job is committed with the surrounding
-request transaction. `delay` sets `available_at = now + delay`.
+request-scoped session: when a transaction is already active it joins that
+transaction through a `SAVEPOINT` and is committed with the request;
+otherwise the write opens and commits its own transaction. `delay` sets
+`available_at = now + delay`.
 
 ## Worker
 

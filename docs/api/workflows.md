@@ -97,8 +97,9 @@ later in the worker with `InvalidModelError`:
 - Inserts a `workflow_runs` row with `status = "queued"`.
 - Dispatches `RunWorkflowJob` to the `ai` queue with a 120-second timeout,
   two attempts, and a 10/60 second backoff.
-- The job and run share the request transaction when dispatched from the
-  HTTP request.
+- The run and job writes use the request-scoped session. When a request
+  transaction is already active (for example after the throttle check's
+  read), both are committed together at the end of the request.
 
 ## Show a run
 

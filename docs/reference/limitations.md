@@ -11,8 +11,10 @@ guarantee that every item will remain unchanged.
 
 `POST /v1/workflows/runs` validates only field lengths. The model catalog
 is checked in the worker factory. An unknown `model` returns `202`, then
-the run becomes `failed` with `InvalidModelError`. The job retries twice
-before the run is marked failed.
+the first worker attempt marks the run `failed` with `InvalidModelError`
+and re-raises. With `RunWorkflowJob.tries = 2`, the queue retries it once
+before the job lands in `failed_jobs`; the run is already `failed` either
+way.
 
 ### The default model is not persisted
 

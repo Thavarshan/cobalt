@@ -109,9 +109,10 @@ scores = await parallel_map(score_document, documents, max_workers=4)
 | `concurrent_map` | Async tasks with an optional semaphore | Yes |
 | `parallel_map` | Process pool run in a worker thread | Yes |
 
-`concurrent_map` uses `asyncio.gather`; an exception cancels the gathering
-call and propagates. `parallel_map` uses `ProcessPoolExecutor`, so the
-function and items must be picklable. Both return `[]` for empty input.
+`concurrent_map` uses `asyncio.gather`; an exception propagates out of the
+gather and the other tasks are not cancelled automatically by `gather`.
+`parallel_map` uses `ProcessPoolExecutor`, so the function and items must
+be picklable. Both return `[]` for empty input.
 
 ## Garbage collection
 
@@ -133,8 +134,9 @@ from cobalt.app.support.garbage import (
 | `collect_garbage(generation=2)` | Run a collection, return collected count |
 | `collect_garbage_async(generation=2)` | Run it in a thread |
 
-The application applies configuration at startup and collects at
-shutdown. The queue worker collects every `queue.gc_every_jobs` jobs.
+The application builder applies `gc.yaml` when it creates the app, and
+the lifespan collects on shutdown. The queue worker collects every
+`queue.gc_every_jobs` jobs.
 
 ## Password hashing
 

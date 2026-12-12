@@ -69,9 +69,10 @@ cp .env.example .env
 make key-generate
 ```
 
-`.env` is ignored by git. The loader looks for `.env` at the project
-root (`PROJECT_ROOT / ".env"`), so run commands from the repository or
-an environment where that path resolves correctly.
+`.env` is ignored by git. The loader derives the path from the config
+package location (`PROJECT_ROOT / ".env"`), not from the working
+directory. In a source checkout this is the repository root; in an
+installed package it is relative to `site-packages`.
 
 ## Groups
 
@@ -109,7 +110,9 @@ expected; a hand-built string such as `"false"` is truthy.
 
 ## Selecting drivers
 
-Driver names are read from configuration and compared case-insensitively:
+`cache.default`, `mail.default`, and `ai.checkpoint` are compared
+case-insensitively. `auth.default` is used verbatim to look up a guard in
+`auth.guards`.
 
 | Setting | Values | Fallback behaviour |
 | --- | --- | --- |

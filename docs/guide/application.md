@@ -105,8 +105,9 @@ async def _lifespan(app: FastAPI):
 ```
 
 Startup work is performed lazily by provider factories. On shutdown the
-container is closed (releasing the engine, Redis client, and other
-generators) and a full garbage collection runs.
+container is closed (finalizing generator-scoped resources such as the
+Redis client) and a full garbage collection runs. The database engine is
+not explicitly disposed, so it is released when the process exits.
 
 ## Health checks
 

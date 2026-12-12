@@ -1,8 +1,8 @@
 # Database
 
 Cobalt uses SQLAlchemy 2.0 asynchronously with `psycopg` and Alembic for
-schema migrations. The application and worker share the same engine and
-model metadata.
+schema migrations. The application and worker use the same engine
+configuration and model metadata, but each process opens its own engine.
 
 ## Engine and session
 
@@ -37,8 +37,9 @@ async with AsyncSession(engine, expire_on_commit=False) as session:
         raise
 ```
 
-This means a successful request commits once at the end. An exception
-rolls back the session, including writes staged by repositories.
+This means a successful request commits at the end; writes that joined an
+active transaction are committed together. An exception rolls back the
+session, including writes staged by repositories.
 
 `build_database_url(connection)` renders a SQLAlchemy URL from a mapping:
 driver, username, password, host, port, and database.
@@ -165,9 +166,12 @@ class SqlUserRepository(Repository[User], UserRepository):
 - if not, it opens one with `session.begin()`;
 - if yes, it opens a nested `SAVEPOINT` with `session.begin_nested()`.
 
-Write helpers flush and refresh the instance. They do **not** commit the
-request-scoped session; the provider commits when the request ends. A
-service may compose several writes:
+`add` and `save` flush and refresh the instance; `delete` flushes without
+refreshing. Each helper runs inside `transaction()`: when the session
+already has an active transaction (for example after an earlier read), the
+write joins it through a `SAVEPOINT` and the request provider commits at
+the end. When no transaction is active, the helper starts and commits one
+itself. A service may compose several writes atomically:
 
 ```python
 async with self.transaction():
