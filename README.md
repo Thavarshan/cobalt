@@ -549,6 +549,15 @@ Run the complete check, including the test suite:
 make check
 ```
 
+## Documentation
+
+The documentation site lives in `docs/` and is built with Zensical:
+
+```bash
+make docs-serve   # live preview at http://127.0.0.1:8000
+make docs-build   # static site in site/
+```
+
 ## Continuous integration
 
 Every pull request and push to `main` runs `.github/workflows/ci.yml`:

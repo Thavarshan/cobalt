@@ -7,7 +7,7 @@
 	deps-check lock-check workflows-check build docker-check check ci \
 	fix clean hooks hooks-check key-generate migrate migrate-rollback \
 	migrate-current migrate-history migration seed queue-work \
-	queue-status queue-clear
+	queue-status queue-clear docs-serve docs-build
 
 HOST ?= 127.0.0.1
 PORT ?= 8000
@@ -205,6 +205,12 @@ queue-status: ## Show the number of waiting jobs.
 
 queue-clear: ## Remove every waiting job.
 	uv run cobalt queue:clear
+
+docs-serve: ## Serve the documentation site locally.
+	uv run zensical serve
+
+docs-build: ## Build the documentation site into site/.
+	uv run zensical build --strict
 
 clean: ## Remove caches and build artifacts.
 	rm -rf .pytest_cache .ruff_cache .mypy_cache .cache .coverage \
