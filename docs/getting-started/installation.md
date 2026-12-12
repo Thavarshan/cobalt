@@ -4,9 +4,9 @@
 
 - Python **3.12**, **3.13**, or **3.14**
 - [uv](https://docs.astral.sh/uv/) for dependency management
-- PostgreSQL 14 or newer
-- Redis 7 or newer (optional; the default cache driver, but the
-  application fails open when Redis is unavailable)
+- PostgreSQL (Compose and CI use PostgreSQL 17)
+- Redis (optional; the default cache driver, but the application fails
+  open when Redis is unavailable; Compose uses Redis 7)
 - Docker and Docker Compose (optional, for the container workflow)
 
 ## Local installation

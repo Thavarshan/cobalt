@@ -39,7 +39,8 @@ The application is then available at `http://127.0.0.1:8000`, with:
 - `/docs` — OpenAPI documentation
 
 With Docker: `cp .env.example .env && docker compose up --build` starts
-Postgres and the app (migrations run on start) at `http://127.0.0.1:8000`.
+Postgres, Redis, and the app (migrations run on start) at
+`http://127.0.0.1:8000`.
 
 ## Commands
 

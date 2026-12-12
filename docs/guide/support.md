@@ -41,8 +41,9 @@ payload = retry(3, fetch_payload, delay=0.25)
 payload = await retry_async(3, fetch_payload_async, delay=0.25)
 ```
 
-Both call the callback up to `times` attempts (minimum 1), sleeping
-`delay` seconds between failures. By default every `Exception` is retried.
+Both call the callback up to `times` attempts, sleeping `delay` seconds
+between failures; `times` must be at least 1 or `ValueError` is raised.
+By default every `Exception` is retried unless the attempt budget is spent.
 Pass `should_retry` to narrow the decision:
 
 ```python
