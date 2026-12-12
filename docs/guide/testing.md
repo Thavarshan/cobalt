@@ -18,13 +18,19 @@ is the configured database with a `_test` suffix (`cobalt_test` by
 default). It is created automatically when missing, the schema is created
 from model metadata, and every table is truncated before each test.
 
-Start a database with:
+The bundled Compose `db` service does not publish port 5432 to the host,
+so run the suite against a local PostgreSQL server (or expose the port
+yourself) and point `DB_*` at it:
 
 ```bash
-docker compose up -d db
+# Example: a throwaway server that publishes the default port
+docker run --rm \
+  -e POSTGRES_PASSWORD=postgres \
+  -p 5432:5432 postgres:17-alpine
 ```
 
-or point `DB_*` at a local server.
+The suite creates the `_test` database when it is missing, so the server
+only needs a reachable maintenance connection.
 
 ## Running tests
 
@@ -154,11 +160,12 @@ make hooks-check
 make ci         # check + security + pre-commit hooks
 ```
 
-CI runs the same checks as independent jobs on Python 3.12, 3.13, and
-3.14, combines coverage from 3.12, and adds migration validation,
-lockfile validation, CI workflow policy, a Docker health smoke test, and a
-clean-wheel install test. `make ci` is the closest local equivalent, but
-it does not run every CI-only job.
+CI runs the checks as independent jobs (quality, governance, and
+migration checks on Python 3.12; unit and integration tests on 3.12,
+3.13, and 3.14), combines coverage from 3.12, and adds migration
+validation, lockfile validation, CI workflow policy, a Docker health smoke
+test, and a clean-wheel install test. `make ci` is the closest local
+equivalent, but it does not run every CI-only job.
 
 ## Documentation checks
 

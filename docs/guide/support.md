@@ -191,8 +191,8 @@ matches_path("/docs/assets", ["/docs"])  # True
 matches_path("/documentation", ["/docs"])  # False
 ```
 
-A path matches when it equals a prefix or starts with `prefix + "/"`.
-Trailing slashes on the prefix are normalized.
+A path matches when it equals a prefix or starts with
+`prefix.rstrip("/") + "/"`.
 
 ## Integrity error translation
 

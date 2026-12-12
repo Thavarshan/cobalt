@@ -529,7 +529,8 @@ make install
 
 Run tests (requires a running Postgres — the suite uses a `<database>_test`
 database such as `cobalt_test`, created automatically and truncated between
-tests; start one with `docker compose up db` or your local server):
+tests; start a local PostgreSQL server — the bundled Compose `db` service
+does not publish port 5432):
 
 ```bash
 make test

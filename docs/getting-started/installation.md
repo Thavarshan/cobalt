@@ -45,11 +45,16 @@ the migrations:
 make migrate
 ```
 
-If you use the bundled Compose stack, Postgres is created for you:
+The bundled Compose database does not publish port 5432 to the host, so
+run migrations against a local PostgreSQL server or inside the Compose
+network:
 
 ```bash
-docker compose up -d db
+# Against a local PostgreSQL server on the configured host and port:
 make migrate
+
+# Or inside the Compose network, where DB_HOST resolves to the db service:
+docker compose run --rm app cobalt migrate
 ```
 
 Optionally seed ten fake users:

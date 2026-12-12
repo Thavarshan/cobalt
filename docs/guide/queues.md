@@ -64,8 +64,8 @@ Fields declared as Pydantic attributes are the job's durable payload.
 instead of being silently dropped.
 
 Handlers may declare service dependencies in their signature. The worker
-resolves each unannotated-without-default parameter from the request
-container by type annotation:
+resolves every parameter without a default from the request container
+using its type annotation:
 
 ```python
 async def handle(self, mailer: Mailer, cache: Cache) -> None:

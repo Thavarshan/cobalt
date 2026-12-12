@@ -16,8 +16,10 @@ container = create_container()
 
 1. Configures logging from `logging.yaml`.
 2. Instantiates every provider in `bootstrap/providers.py`.
-3. Adds Dishka's FastAPI integration provider.
-4. Returns an `AsyncContainer`.
+3. Appends any extra provider instances passed to
+   `create_container(*providers)`.
+4. Adds Dishka's FastAPI integration provider.
+5. Returns an `AsyncContainer`.
 
 The default provider order is:
 

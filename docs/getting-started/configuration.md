@@ -56,8 +56,9 @@ When the whole value is a placeholder, the loader converts the result:
 | Float text | `float` |
 | Anything else | `str` |
 
-`${VAR:-default}` uses the default when the variable is unset **or
-empty**. `${VAR}` uses an empty string when unset. A missing required
+`${VAR:-default}` uses the default only when the variable is **unset**.
+If the variable is set to an empty string, the empty string wins.
+`${VAR}` also uses an empty string when unset. A missing required
 secret therefore fails later, at the point of use, rather than at load
 time.
 
