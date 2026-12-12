@@ -36,9 +36,10 @@ redis:
   url: "${REDIS_URL:-redis://127.0.0.1:6379/0}"
 ```
 
-`RedisCache` uses `decode_responses=True` and prepends `cobalt:` to every
-key. The Redis client has a 0.5-second connect and socket timeout, so an
-unavailable cache fails quickly instead of hanging a request.
+`RedisCache` uses `decode_responses=True` and prepends the configured
+`cache.prefix` (default `cobalt:`) to every key. The Redis client has a
+0.5-second connect and socket timeout, so an unavailable cache fails
+quickly instead of hanging a request.
 
 `MemoryCache` is an in-process dictionary with monotonic-clock TTLs. It is
 unbounded and does not evict entries early; use it for development and

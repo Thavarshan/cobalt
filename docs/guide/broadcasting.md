@@ -55,7 +55,7 @@ def broadcaster(self) -> Broadcaster:
     return WebSocketBroadcaster()
 ```
 
-Broadcast listeners run synchronously inside the event dispatch chain.
+Broadcast listeners are awaited inline inside the event dispatch chain.
 A network-backed broadcaster therefore adds latency to the originating
 request and can fail it. For production transports, consider having the
 listener enqueue a job instead, so delivery happens on a worker.
@@ -70,8 +70,9 @@ import dataclasses
 
 payload = {
     "event": event.event_name,
-    "occurred_at": event.occurred_at.isoformat(),
     **dataclasses.asdict(event),
+    # After asdict(): its raw datetime would otherwise replace the string.
+    "occurred_at": event.occurred_at.isoformat(),
 }
 ```
 

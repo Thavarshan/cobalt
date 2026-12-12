@@ -185,6 +185,7 @@ expires. See [Known limitations](../reference/limitations.md).
 `Authenticator` is a `runtime_checkable` protocol:
 
 ```python
+@runtime_checkable
 class Authenticator(Protocol):
     async def register(self, *, name, email, password) -> AuthResult: ...
     async def login(self, *, email, password) -> AuthResult: ...

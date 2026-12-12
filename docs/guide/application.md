@@ -134,17 +134,18 @@ uses this to point the application at a test engine:
 
 ```python
 from dishka import Scope, provide
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from cobalt.app.providers.database import DatabaseServiceProvider
 
 
 class TestDatabaseProvider(DatabaseServiceProvider):
-    def __init__(self, engine):
+    def __init__(self, engine: AsyncEngine) -> None:
         super().__init__()
         self._engine = engine
 
     @provide(scope=Scope.APP)
-    def engine(self):
+    def engine(self) -> AsyncEngine:
         return self._engine
 
 
