@@ -68,8 +68,7 @@ resolves every parameter without a default from the request container
 using its type annotation:
 
 ```python
-async def handle(self, mailer: Mailer, cache: Cache) -> None:
-    ...
+async def handle(self, mailer: Mailer, cache: Cache) -> None: ...
 ```
 
 A missing type annotation raises `InvalidJobError`. Dependencies are

@@ -53,7 +53,7 @@ from cobalt.app.http.middleware import default_middleware
 from cobalt.routes import api_router
 
 app = (
-    Application.configure()                       # load config
+    Application.configure()  # load config
     .with_routing(api=api_router(), health=("/health", "/up"))
     .with_middleware(*default_middleware())
     .with_exceptions(default_exception_handlers())

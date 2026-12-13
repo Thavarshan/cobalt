@@ -22,8 +22,8 @@ catalog:
 `ModelCatalog` exposes:
 
 ```python
-catalog.default          # "gpt-4o-mini" or None
-catalog.all()            # list[ModelDefinition]
+catalog.default  # "gpt-4o-mini" or None
+catalog.all()  # list[ModelDefinition]
 ```
 
 `ModelDefinition` is a frozen dataclass with `id`, `name`, and

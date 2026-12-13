@@ -96,12 +96,12 @@ The full key list, environment variable names, and defaults live in the
 ## Reading values
 
 ```python
-config.get("app.name")                  # Any
-config.get_str("app.name", "Cobalt")    # str
+config.get("app.name")  # Any
+config.get_str("app.name", "Cobalt")  # str
 config.get_int("queue.concurrency", 4)  # int
-config.get_float("queue.poll_interval") # float
-config.get_bool("app.debug")            # bool
-config.section("http.cors")             # dict
+config.get_float("queue.poll_interval")  # float
+config.get_bool("app.debug")  # bool
+config.section("http.cors")  # dict
 ```
 
 `Config.get_bool` treats non-boolean values with Python truthiness. YAML
