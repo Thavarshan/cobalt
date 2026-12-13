@@ -224,6 +224,7 @@ exclude = [".venv", "build", "dist"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 include = ["src"]
+extraPaths = ["src"]
 exclude = ["**/__pycache__"]
 venvPath = "."
 venv = ".venv"
